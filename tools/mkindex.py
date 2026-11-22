@@ -10,6 +10,10 @@ before a release.
   tools/mkindex.py                 rebuild index.json and index.json.sig
   tools/mkindex.py --check         verify the digests, the signatures and the
                                    document against the files, change nothing
+  tools/mkindex.py --check --unsigned
+                                   verify the layout and the digests only, with
+                                   no microos_sign: what a pull request from a
+                                   fork can run (the key is never there)
   tools/mkindex.py --unsigned      rebuild without a key (a local repository)
 
 The limits are the ones of the client: a name of 32 bytes, a version of 24, a
@@ -337,11 +341,9 @@ def command_check(args: argparse.Namespace, tool: str | None) -> int:
     if page_actual != page_expected:
         fail("index.html is not what the files say; run mkindex.py")
 
-    if tool is None:
-        fail("no microos_sign: the signatures cannot be checked (--sign-tool)")
-    if not SIGNATURE.exists():
-        fail("index.json.sig is not there")
-
+    # The public half is checked even without the tool: a repository whose root
+    # key is not the one under keys/ serves a key it does not sign with. So is
+    # the presence of a signature per program, which collect() has just done.
     key = str(ROOT / "keys" / "microos-progs.pub")
     if not pathlib.Path(key).exists():
         fail(f"{key} is not there")
@@ -350,6 +352,17 @@ def command_check(args: argparse.Namespace, tool: str | None) -> int:
         fail(f"{served.name} is not at the root: the machine cannot wget it")
     if served.read_bytes() != pathlib.Path(key).read_bytes():
         fail(f"{served.name} and keys/{served.name} are not the same key")
+
+    if args.unsigned:
+        print(f"mkindex: {len(packages)} package(s), the layout and the digests agree "
+              f"(no signature checked)")
+        return 0
+
+    if tool is None:
+        fail("no microos_sign: the signatures cannot be checked (--sign-tool)")
+    if not SIGNATURE.exists():
+        fail("index.json.sig is not there")
+
     verify(tool, key, INDEX, SIGNATURE)
     for entry in packages:
         path = ROOT / entry["file"]
@@ -368,7 +381,9 @@ def main() -> int:
                         help="the base URL of the repository, printed on the page")
     parser.add_argument("--key", default=os.environ.get("MICROOS_PROGS_KEY", DEFAULT_KEY))
     parser.add_argument("--sign-tool", default=None)
-    parser.add_argument("--unsigned", action="store_true", help="build an index without a signature")
+    parser.add_argument("--unsigned", action="store_true",
+                        help="build an index without a signature; with --check, verify only the "
+                             "layout and the digests")
     parser.add_argument("--check", action="store_true", help="verify, change nothing")
     args = parser.parse_args()
 
