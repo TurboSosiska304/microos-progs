@@ -175,9 +175,11 @@ the tree. A check needs the public half only, so this job needs no secret
 either and runs for every pull request, a fork's included.
 
 The kernel ref is the repository variable `MICROOS_REF`
-(Settings → Secrets and variables → Actions → Variables), `mainline` when it is
-not set. A tool older than the `sign-file` subcommand fails the job with a
-message instead of a usage text, so a branch of the kernel that is behind this
+(Settings → Secrets and variables → Actions → Variables), `release_candidate`
+when it is not set: the branch that feeds the releases is the one that carries
+the `sign-file` subcommand of `microos_sign`, and `mainline` gains it with the
+merge of 1.2. A tool older than that subcommand fails the job with a message
+instead of a usage text, so a branch of the kernel that is behind this
 repository is named as the cause.
 
 ### `publish.yml`: by hand, or by a tag

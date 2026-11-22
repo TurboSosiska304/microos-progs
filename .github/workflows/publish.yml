@@ -29,7 +29,7 @@ concurrency:
 
 env:
   MICROOS_REPOSITORY: TurboSosiska304/Micro_OS
-  MICROOS_REF: ${{ vars.MICROOS_REF || 'mainline' }}
+  MICROOS_REF: ${{ vars.MICROOS_REF || 'release_candidate' }}
   # The clone of the kernel lives outside the tree, so that no part of it is
   # ever staged next to index.json.
   KERNEL_DIR: ${{ runner.temp }}/kernel

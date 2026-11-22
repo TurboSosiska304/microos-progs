@@ -25,7 +25,7 @@ env:
   # variable MICROOS_REF names another branch or tag of it when the tool this
   # workflow needs is not in mainline yet (see README, "The checks").
   MICROOS_REPOSITORY: TurboSosiska304/Micro_OS
-  MICROOS_REF: ${{ vars.MICROOS_REF || 'mainline' }}
+  MICROOS_REF: ${{ vars.MICROOS_REF || 'release_candidate' }}
   # And it is cloned outside the tree: no part of it can be committed by
   # accident, and the working directory stays what this repository is.
   KERNEL_DIR: ${{ runner.temp }}/kernel
