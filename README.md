@@ -22,6 +22,7 @@ meta/<program>.json            summary, license, source of a program (read by mk
 licenses/<program>/            the license texts a package carries
 sources/                       the sources of the packages that must ship them
 tools/mkindex.py               builds and signs index.json from the files here
+.github/workflows/             the checks and the publication
 ```
 
 `pkg` fetches `<base>/index.json.sig` and `<base>/index.json`, verifies the
@@ -124,23 +125,102 @@ decision; this file is its practice.
 The private key never enters this repository: it lives outside the tree, in
 `~/.config/microos/keys/microos-progs.key` on the machine that cuts a release.
 The public half is `keys/microos-progs.pub`, thirty-two bytes as hexadecimal,
-the same text `microos_sign pubkey` writes.
+the same text `microos_sign pubkey` writes. The publication below keeps the
+private key as the repository secret `MICROOS_PROGS_KEY`, and nothing else.
 
 A key is rotated by publishing a new `keys/microos-progs.pub` in a commit of
 its own, before the first index signed with the new private key, and by
-announcing both in the release notes of the kernel. A machine verifies what it
-has; an index signed with a key it does not know does not install.
+announcing both in the release notes of the kernel. Every program is signed by
+that key too, so a rotation signs the `.mox` files again as well, not only the
+index. A machine verifies what it has; an index signed with a key it does not
+know does not install.
 
-## The checks
+## The checks and the publication
 
 ```bash
 make check        # every digest, both signatures, the names and the limits
+make check-ci     # the same as the workflow: the digests without a key, then both signatures
 make index        # rebuild and sign index.json
+make sign-tool    # find or build the microos_sign of the kernel tree
 make serve        # http://127.0.0.1:8000/ for a guest (10.0.2.2:8000)
 ```
 
+`make check-ci` is what `.github/workflows/check.yml` runs, and it needs no
+secret: this repository is public, and a signature is verified with the public
+half. `SIGN=` and `KERNEL=` name the tool and the checkout when they are not
+where the Makefile looks for them
+(`../Micro_OS/build-host/tools/microos_sign` by default); `make sign-tool`
+builds the kernel's host build and that one target when it is missing.
+
 The empty index is valid: a repository with no package is a repository that
 answers `0 package(s) in the index`, not an error.
+
+### `check.yml`: on every push and pull request
+
+Two jobs, because they need different things.
+
+**The layout and the digests.** `python3 -m py_compile tools/mkindex.py` and
+`tools/mkindex.py --check --unsigned`: `index.json` and `index.html` are what
+the files say — every size and every sha-256 included —, a `.mox` without a
+`.sig` is refused, and `microos-progs.pub` at the root is the same bytes as
+`keys/microos-progs.pub`. No kernel, no key, no secret: this is the check that
+needs nothing but this tree, and a pull request from a fork can always run it.
+
+**The signatures.** The tool that signs is `microos_sign`, and it lives in the
+kernel tree, not here: the workflow clones `TurboSosiska304/Micro_OS` (shallow,
+one ref), configures the host build and builds the one target — four C files,
+under a second —, then `tools/mkindex.py --check --sign-tool <tool>` verifies
+`index.json.sig` and the signature of every program against the public key in
+the tree. A check needs the public half only, so this job needs no secret
+either and runs for every pull request, a fork's included.
+
+The kernel ref is the repository variable `MICROOS_REF`
+(Settings → Secrets and variables → Actions → Variables), `mainline` when it is
+not set. A tool older than the `sign-file` subcommand fails the job with a
+message instead of a usage text, so a branch of the kernel that is behind this
+repository is named as the cause.
+
+### `publish.yml`: by hand, or by a tag
+
+The index is published when a person says so, not on every push. The workflow
+runs on `workflow_dispatch` and on a tag `v*`, always on `main` — the index is
+the one of the files of `main`, and a tag whose commit is not the tip of `main`
+is refused rather than published from a tree nobody else has.
+
+1. The key comes from the secret `MICROOS_PROGS_KEY`, 128 hexadecimal
+   characters — the contents of `~/.config/microos/keys/microos-progs.key`. It
+   becomes a file under `$RUNNER_TEMP`, mode 600, removed by a `trap` when the
+   step ends. It is never printed, never uploaded, never committed: the log
+   carries the public half, which the machine `wget`s anyway.
+2. The secret has to be the key this repository serves: the workflow derives
+   `microos-progs.pub` from it and compares the bytes with
+   `keys/microos-progs.pub`. A signature by any other key installs nowhere, so
+   a wrong secret stops the run before anything is signed.
+3. `tools/mkindex.py --key … --sign-tool …` rebuilds `index.json`,
+   `index.json.sig` and `index.html` from the files, and `--check` proves the
+   fresh index and every program against the public key. The old index is not
+   checked before the rebuild on purpose: the index is a function of the files,
+   and this run exists to make it one.
+4. `index.json`, `index.json.sig` and `index.html` are committed and pushed to
+   `main`, and only if they differ: a publication with nothing new is a no-op
+   that succeeds — the normal case, because `make index` has already signed
+   what landed. The push triggers `check.yml`, so the index a machine will read
+   has passed the same check as everything else.
+
+There is no artifact and no release asset for the index, on purpose: GitHub
+Pages serves this repository from `main` (Settings → Pages → *Deploy from a
+branch*, `/ (root)`), and `pkg` reads `<base>/index.json` and
+`<base>/index.json.sig`. A signed index inside a workflow run publishes
+nothing. For the same reason the tree carries `.nojekyll`: the files are served
+as they are, and `index.html` is a page, not a build. `main` has to let the
+workflow push — with branch protection, the publisher is the exception, or the
+push is refused and the run says so.
+
+A key is rotated in the order of "The key" above, with one step more on this
+side: the public key is committed first, the secret `MICROOS_PROGS_KEY` is
+replaced second, and the index signed with the new key is published third. The
+publication refuses a secret that does not match the public key of the tree,
+which is what keeps that order honest.
 
 ## What is not here yet
 
@@ -148,7 +228,5 @@ answers `0 package(s) in the index`, not an error.
   `libc` and linker script of the kernel tree, which `1.3` publishes as a
   sysroot (`make sdk`). Until then a package is built from a checkout of
   `Micro_OS` by hand.
-* A CI that builds, signs and publishes on a tag. Until then `make index` on
-  the release machine is the publisher.
 * `license` and `source` in the index as fields `pkg` enforces; today they are
   metadata of this repository and are checked by `make check`.

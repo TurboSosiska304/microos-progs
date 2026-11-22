@@ -1,0 +1,93 @@
+# The checks of the repository of programs (ADR 0024 §1).
+#
+# Two jobs, because they need different things:
+#
+#   layout      reads the files, index.json and index.html, and compares the
+#               digests. No kernel, no key, no secret: what is checked even
+#               when the rest cannot be.
+#   signatures  builds microos_sign from the kernel tree -- the signature tool
+#               lives there, not here -- and proves that index.json and every
+#               program carry the signature of the key this repository serves.
+#
+# The private key is not part of either job. A signature is verified with the
+# public half, keys/microos-progs.pub, which is in the tree by design: the
+# machine wgets it as microos-progs.pub at the root.
+
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  # The kernel is a tree of its own. mainline is the trunk; the repository
+  # variable MICROOS_REF names another branch or tag of it when the tool this
+  # workflow needs is not in mainline yet (see README, "The checks").
+  MICROOS_REPOSITORY: TurboSosiska304/Micro_OS
+  MICROOS_REF: ${{ vars.MICROOS_REF || 'mainline' }}
+  # And it is cloned outside the tree: no part of it can be committed by
+  # accident, and the working directory stays what this repository is.
+  KERNEL_DIR: ${{ runner.temp }}/kernel
+
+jobs:
+  layout:
+    name: the layout and the digests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: py_compile tools/mkindex.py
+        run: python3 -m py_compile tools/mkindex.py
+
+      # --check without a sign tool: index.json and index.html are what the
+      # files say (every sha-256 included), a .mox without a .sig is refused,
+      # and microos-progs.pub at the root is keys/microos-progs.pub.
+      - name: mkindex --check --unsigned
+        run: python3 tools/mkindex.py --check --unsigned
+
+  signatures:
+    name: the signatures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ninja
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ninja-build
+
+      # A shallow clone of one ref, outside the tree: the host build of the
+      # kernel configures in under a second and microos_sign is four C files.
+      - name: the kernel, for microos_sign
+        run: |
+          set -euo pipefail
+          rm -rf "$KERNEL_DIR"
+          if ! git clone --depth 1 --branch "$MICROOS_REF" \
+                  "https://github.com/$MICROOS_REPOSITORY.git" "$KERNEL_DIR"; then
+              message="$MICROOS_REF is not a branch or tag of $MICROOS_REPOSITORY"
+              echo "::error title=No such ref::$message"
+              exit 1
+          fi
+
+      - name: microos_sign
+        run: |
+          set -euo pipefail
+          cmake -S "$KERNEL_DIR" -B "$KERNEL_DIR/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$KERNEL_DIR/build" --target microos_sign
+          test -x "$KERNEL_DIR/build/tools/microos_sign"
+          usage=$("$KERNEL_DIR/build/tools/microos_sign" 2>&1 || true)
+          case "$usage" in
+              *sign-file*) ;;
+              *)
+                  message="$MICROOS_REF builds a microos_sign without sign-file;"
+                  message="$message set the repository variable MICROOS_REF to a branch that has it"
+                  echo "::error title=An old microos_sign::$message"
+                  exit 1
+                  ;;
+          esac
+
+      # Every digest, index.json.sig and every program signature, against the
+      # public key in the tree.
+      - name: mkindex --check --sign-tool
+        run: |
+          python3 tools/mkindex.py --check \
+              --sign-tool "$KERNEL_DIR/build/tools/microos_sign"

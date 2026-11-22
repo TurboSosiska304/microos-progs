@@ -1,0 +1,145 @@
+# The publication of the repository of programs (ADR 0024 §1 and §3).
+#
+# The index and every program are signed with the private key of this
+# repository, which exists in one place only: the repository secret
+# MICROOS_PROGS_KEY, 128 hexadecimal characters. The key enters the runner as
+# a file under $RUNNER_TEMP, chmod 600, removed by a trap at the end of the
+# step that reads it. It is never printed, never uploaded, never committed --
+# the logs carry the public half, which the machine wgets anyway.
+#
+# Why the push to main and not an artifact: GitHub Pages serves this repository
+# from main, and `pkg` reads <base>/index.json and <base>/index.json.sig. A
+# signed index that stays inside a workflow run publishes nothing.
+#
+# Run by hand (workflow_dispatch) after a program lands, or by a tag vX.Y.Z
+# whose commit is the tip of main. Either way the index is rebuilt from the
+# files that are in main now, and the commit is pushed only if it changed.
+
+name: publish
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+# Two publications at once would race the push to main.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  MICROOS_REPOSITORY: TurboSosiska304/Micro_OS
+  MICROOS_REF: ${{ vars.MICROOS_REF || 'mainline' }}
+  # The clone of the kernel lives outside the tree, so that no part of it is
+  # ever staged next to index.json.
+  KERNEL_DIR: ${{ runner.temp }}/kernel
+
+jobs:
+  publish:
+    name: sign the index and publish it
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: ninja
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ninja-build
+
+      - name: the kernel, for microos_sign
+        run: |
+          set -euo pipefail
+          rm -rf "$KERNEL_DIR"
+          if ! git clone --depth 1 --branch "$MICROOS_REF" \
+                  "https://github.com/$MICROOS_REPOSITORY.git" "$KERNEL_DIR"; then
+              message="$MICROOS_REF is not a branch or tag of $MICROOS_REPOSITORY"
+              echo "::error title=No such ref::$message"
+              exit 1
+          fi
+          cmake -S "$KERNEL_DIR" -B "$KERNEL_DIR/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$KERNEL_DIR/build" --target microos_sign
+          test -x "$KERNEL_DIR/build/tools/microos_sign"
+          usage=$("$KERNEL_DIR/build/tools/microos_sign" 2>&1 || true)
+          case "$usage" in
+              *sign-file*) ;;
+              *)
+                  message="$MICROOS_REF builds a microos_sign without sign-file;"
+                  message="$message set the repository variable MICROOS_REF to a branch that has it"
+                  echo "::error title=An old microos_sign::$message"
+                  exit 1
+                  ;;
+          esac
+
+      # No layout check of the tree before the key: the index is a function of
+      # the files, and this run is what rebuilds it. The check after the
+      # signature below is the proof, and it is the stronger one -- it holds
+      # the fresh index and every program against the public key.
+
+      - name: the key, the index and its signature
+        env:
+          MICROOS_PROGS_KEY: ${{ secrets.MICROOS_PROGS_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MICROOS_PROGS_KEY:-}" ]; then
+              message="the secret MICROOS_PROGS_KEY is not set, so nothing can be signed."
+              message="$message The published index is left as it is. Add the secret"
+              message="$message (128 hex characters, the file"
+              message="$message ~/.config/microos/keys/microos-progs.key) and run this again."
+              echo "::error title=No key::$message"
+              exit 1
+          fi
+          hex=$(printf '%s' "$MICROOS_PROGS_KEY" | tr -d ' \t\r\n')
+          if ! printf '%s' "$hex" | grep -Eq '^[0-9a-fA-F]{128}$'; then
+              echo "::error title=The key is not a key::MICROOS_PROGS_KEY is not 128 hex characters"
+              exit 1
+          fi
+          key="$RUNNER_TEMP/microos-progs.key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$hex" > "$key")
+          chmod 600 "$key"
+
+          # The secret has to be the key this repository serves: a signature by
+          # some other key installs nowhere.
+          sign="$KERNEL_DIR/build/tools/microos_sign"
+          "$sign" pubkey --key "$key" --pub "$RUNNER_TEMP/microos-progs.pub"
+          if ! cmp -s "$RUNNER_TEMP/microos-progs.pub" keys/microos-progs.pub; then
+              message="MICROOS_PROGS_KEY does not match keys/microos-progs.pub;"
+              message="$message the signature it makes would install on no machine"
+              echo "::error title=The wrong key::$message"
+              exit 1
+          fi
+          echo "microos-progs.pub: $(tr -d '\n' < "$RUNNER_TEMP/microos-progs.pub")"
+
+          ./tools/mkindex.py --key "$key" --sign-tool "$sign"
+          # And prove the fresh index verifies, with the public half only.
+          ./tools/mkindex.py --check --sign-tool "$sign"
+
+      - name: commit and push main
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- index.json index.json.sig index.html; then
+              echo "the index of main is already the one these files sign; nothing to publish"
+              exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              git fetch --quiet --tags origin
+              tag=$(git rev-parse --verify --quiet "refs/tags/$GITHUB_REF_NAME^{commit}" || true)
+              if [ -z "$tag" ] || [ "$tag" != "$(git rev-parse HEAD)" ]; then
+                  message="the tag $GITHUB_REF_NAME does not point at the tip of main."
+                  message="$message A tag publishes the index of the files of main,"
+                  message="$message so move main to the tag first (or tag the tip of main)."
+                  echo "::error title=The tag is not main::$message"
+                  exit 1
+              fi
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json index.json.sig index.html
+          git commit -m "index: sign the programs of $(git rev-parse --short HEAD)"
+          if ! git push origin HEAD:main; then
+              echo "::error title=The push was refused::main moved under this run; run again"
+              exit 1
+          fi
