@@ -1,0 +1,19 @@
+{
+  "repository": "microos-progs",
+  "machine": "x86_64",
+  "abi": 2,
+  "packages": [
+    {
+      "name": "hello",
+      "version": "1.0.0",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 4288,
+      "sha256": "060967e32dad732662b8f4029b59761c5aa393f0d8d8e8a83e50b4af03ae0542",
+      "file": "hello-1.0.0-x86_64.mox",
+      "summary": "says hello",
+      "license": "MIT",
+      "source": "https://github.com/TurboSosiska304/Micro_OS/blob/v1.1.2/ports/port_x86_64/programs/hello.c"
+    }
+  ]
+}
