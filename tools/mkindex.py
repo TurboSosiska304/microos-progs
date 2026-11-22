@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import os
 import pathlib
@@ -33,6 +34,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 META = ROOT / "meta"
 INDEX = ROOT / "index.json"
 SIGNATURE = ROOT / "index.json.sig"
+PAGE = ROOT / "index.html"
 
 # The limits of components/pkg/include/pkg/pkg.h.
 LIMITS = {"name": 32, "version": 24, "machine": 16, "file": 64, "summary": 64}
@@ -166,6 +168,139 @@ def build_document(repository: str, machine: str, abi: int) -> tuple[str, list[d
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n", packages
 
 
+def human_size(size: int) -> str:
+    if size < 1024:
+        return f"{size} B"
+    if size < 1024 * 1024:
+        return f"{size / 1024:.1f} KiB"
+    return f"{size / (1024 * 1024):.1f} MiB"
+
+
+PAGE_STYLE = """
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0; background: #0b0d10; color: #d6dde4;
+        font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { max-width: 62rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+    h1 { font-size: 1.55rem; margin: 0 0 0.3rem; letter-spacing: 0.01em; }
+    h1 code { background: none; border: 0; padding: 0; font-size: 1em; }
+    .sub { color: #8b98a5; margin: 0 0 2rem; }
+    a { color: #7cc4ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre {
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.92em;
+    }
+    code { background: #14181d; border: 1px solid #20262e; border-radius: 4px; padding: 0.05em 0.35em; }
+    pre { background: #12161b; border: 1px solid #20262e; border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; }
+    pre code { background: none; border: 0; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0 0.5rem; font-size: 0.95rem; }
+    th, td { text-align: left; padding: 0.6rem 0.6rem; border-bottom: 1px solid #1c2229; vertical-align: top; }
+    th { color: #8b98a5; font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.07em; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.sha { color: #6f7c89; white-space: nowrap; }
+    .summary { color: #8b98a5; font-size: 0.9rem; }
+    .empty { color: #8b98a5; padding: 2rem 0; }
+    footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid #1c2229; color: #8b98a5; font-size: 0.9rem; }
+    @media (max-width: 44rem) { th.hide, td.hide { display: none; } }
+"""
+
+
+def render_page(document: dict, url: str) -> str:
+    """The human side of the repository: the list `pkg` reads, as a page."""
+    repository = html.escape(document["repository"])
+    machine = html.escape(document["machine"])
+    base = html.escape(url.rstrip("/"))
+    packages = document["packages"]
+    count = len(packages)
+    example = html.escape(packages[0]["name"]) if packages else "NAME"
+
+    rows = []
+    for entry in packages:
+        name = html.escape(entry["name"])
+        version = html.escape(entry["version"])
+        digest = html.escape(entry["sha256"])
+        license_text = html.escape(entry.get("license", "")) or '<span class="summary">-</span>'
+        source = entry.get("source")
+        source_cell = (
+            f'<a href="{html.escape(source)}">source</a>' if source else '<span class="summary">-</span>'
+        )
+        summary = entry.get("summary")
+        summary_html = f'<div class="summary">{html.escape(summary)}</div>' if summary else ""
+        title = html.escape(f"{entry['file']}  sha256 {entry['sha256']}")
+        rows.append(
+            f"      <tr>\n"
+            f'        <td><code>{name}</code>{summary_html}</td>\n'
+            f'        <td class="num">{version}</td>\n'
+            f'        <td class="num hide">{html.escape(entry["machine"])}</td>\n'
+            f'        <td class="num">{human_size(entry["size"])}</td>\n'
+            f"        <td>{license_text}</td>\n"
+            f'        <td class="sha" title="{title}">{digest[:12]}&hellip;</td>\n'
+            f"        <td>{source_cell}</td>\n"
+            f"      </tr>"
+        )
+
+    if rows:
+        table = (
+            "    <table>\n"
+            "      <thead>\n"
+            "      <tr><th>package</th><th>version</th><th class=\"hide\">machine</th>"
+            "<th>size</th><th>license</th><th>sha-256</th><th>source</th></tr>\n"
+            "      </thead>\n"
+            "      <tbody>\n" + "\n".join(rows) + "\n      </tbody>\n"
+            "    </table>\n"
+        )
+    else:
+        table = '    <p class="empty">No package yet. The index is valid and empty: a repository\n    answers <code>0 package(s) in the index</code>, which is not an error.</p>\n'
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{repository} - programs for Micro OS</title>
+  <style>{PAGE_STYLE}  </style>
+</head>
+<body>
+  <main>
+    <h1><code>{repository}</code></h1>
+    <p class="sub">
+      The repository of programs for <a href="https://github.com/TurboSosiska304/Micro_OS">Micro OS</a>:
+      {count} package(s) for {machine}, ABI {document['abi']}.
+    </p>
+
+    <p>
+      A program is a file of <code>MOX1</code>. The index and every program carry an
+      Ed25519 signature, and <code>pkg</code> verifies both before a byte reaches
+      <code>/usr/bin</code>: a mirror, a proxy or a certificate cannot install a program
+      that is not signed.
+    </p>
+
+    <p>Install one from the machine:</p>
+<pre><code>wget {base}/{repository}.pub /etc/pkg/keys/{repository}.pub
+pkg repo add {base}/
+pkg sync
+pkg install {example}</code></pre>
+
+{table}
+    <footer>
+      The machine reads <a href="index.json">index.json</a> and
+      <a href="index.json.sig">index.json.sig</a>; this page is generated from the same
+      document by <code>tools/mkindex.py</code>, so it cannot disagree with what
+      <code>pkg</code> installs. The key is <a href="{repository}.pub">{repository}.pub</a>.
+      <br>
+      Copyleft lives here and not in the kernel tree: every package names its license,
+      carries its texts, and a copyleft one ships its exact source. See
+      <a href="https://github.com/TurboSosiska304/microos-progs#licensing-why-this-tree-exists">the repository</a>.
+    </footer>
+  </main>
+</body>
+</html>
+"""
+
+
 def sign(tool: str, key: str, path: pathlib.Path, signature: pathlib.Path) -> None:
     if not pathlib.Path(key).expanduser().exists():
         fail(f"the key {key} is not there (--unsigned builds without one)")
@@ -197,6 +332,11 @@ def command_check(args: argparse.Namespace, tool: str | None) -> int:
     if actual != expected:
         fail("index.json is not what the files say; run mkindex.py")
 
+    page_expected = render_page(json.loads(expected), args.url)
+    page_actual = PAGE.read_text(encoding="utf-8") if PAGE.exists() else ""
+    if page_actual != page_expected:
+        fail("index.html is not what the files say; run mkindex.py")
+
     if tool is None:
         fail("no microos_sign: the signatures cannot be checked (--sign-tool)")
     if not SIGNATURE.exists():
@@ -224,6 +364,8 @@ def main() -> int:
     parser.add_argument("--repository", default="microos-progs")
     parser.add_argument("--machine", default="x86_64")
     parser.add_argument("--abi", type=int, default=2, help="K_EXEC_VERSION of the kernel")
+    parser.add_argument("--url", default="https://turbososiska304.github.io/microos-progs",
+                        help="the base URL of the repository, printed on the page")
     parser.add_argument("--key", default=os.environ.get("MICROOS_PROGS_KEY", DEFAULT_KEY))
     parser.add_argument("--sign-tool", default=None)
     parser.add_argument("--unsigned", action="store_true", help="build an index without a signature")
@@ -236,6 +378,7 @@ def main() -> int:
 
     text, packages = build_document(args.repository, args.machine, args.abi)
     INDEX.write_text(text, encoding="utf-8")
+    PAGE.write_text(render_page(json.loads(text), args.url), encoding="utf-8")
 
     if args.unsigned:
         if SIGNATURE.exists():
