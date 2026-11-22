@@ -26,9 +26,9 @@ env:
   # workflow needs is not in mainline yet (see README, "The checks").
   MICROOS_REPOSITORY: TurboSosiska304/Micro_OS
   MICROOS_REF: ${{ vars.MICROOS_REF || 'release_candidate' }}
-  # And it is cloned outside the tree: no part of it can be committed by
-  # accident, and the working directory stays what this repository is.
-  KERNEL_DIR: ${{ runner.temp }}/kernel
+  # And it is cloned outside the tree, into $RUNNER_TEMP: no part of it can be
+  # committed by accident, and the working directory stays what this
+  # repository is.
 
 jobs:
   layout:
@@ -60,9 +60,9 @@ jobs:
       - name: the kernel, for microos_sign
         run: |
           set -euo pipefail
-          rm -rf "$KERNEL_DIR"
+          rm -rf "$RUNNER_TEMP/kernel"
           if ! git clone --depth 1 --branch "$MICROOS_REF" \
-                  "https://github.com/$MICROOS_REPOSITORY.git" "$KERNEL_DIR"; then
+                  "https://github.com/$MICROOS_REPOSITORY.git" "$RUNNER_TEMP/kernel"; then
               message="$MICROOS_REF is not a branch or tag of $MICROOS_REPOSITORY"
               echo "::error title=No such ref::$message"
               exit 1
@@ -71,10 +71,10 @@ jobs:
       - name: microos_sign
         run: |
           set -euo pipefail
-          cmake -S "$KERNEL_DIR" -B "$KERNEL_DIR/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build "$KERNEL_DIR/build" --target microos_sign
-          test -x "$KERNEL_DIR/build/tools/microos_sign"
-          usage=$("$KERNEL_DIR/build/tools/microos_sign" 2>&1 || true)
+          cmake -S "$RUNNER_TEMP/kernel" -B "$RUNNER_TEMP/kernel/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/kernel/build" --target microos_sign
+          test -x "$RUNNER_TEMP/kernel/build/tools/microos_sign"
+          usage=$("$RUNNER_TEMP/kernel/build/tools/microos_sign" 2>&1 || true)
           case "$usage" in
               *sign-file*) ;;
               *)
@@ -90,4 +90,4 @@ jobs:
       - name: mkindex --check --sign-tool
         run: |
           python3 tools/mkindex.py --check \
-              --sign-tool "$KERNEL_DIR/build/tools/microos_sign"
+              --sign-tool "$RUNNER_TEMP/kernel/build/tools/microos_sign"

@@ -30,9 +30,8 @@ concurrency:
 env:
   MICROOS_REPOSITORY: TurboSosiska304/Micro_OS
   MICROOS_REF: ${{ vars.MICROOS_REF || 'release_candidate' }}
-  # The clone of the kernel lives outside the tree, so that no part of it is
-  # ever staged next to index.json.
-  KERNEL_DIR: ${{ runner.temp }}/kernel
+  # The clone of the kernel lives outside the tree, in $RUNNER_TEMP, so that
+  # no part of it is ever staged next to index.json.
 
 jobs:
   publish:
@@ -52,17 +51,17 @@ jobs:
       - name: the kernel, for microos_sign
         run: |
           set -euo pipefail
-          rm -rf "$KERNEL_DIR"
+          rm -rf "$RUNNER_TEMP/kernel"
           if ! git clone --depth 1 --branch "$MICROOS_REF" \
-                  "https://github.com/$MICROOS_REPOSITORY.git" "$KERNEL_DIR"; then
+                  "https://github.com/$MICROOS_REPOSITORY.git" "$RUNNER_TEMP/kernel"; then
               message="$MICROOS_REF is not a branch or tag of $MICROOS_REPOSITORY"
               echo "::error title=No such ref::$message"
               exit 1
           fi
-          cmake -S "$KERNEL_DIR" -B "$KERNEL_DIR/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build "$KERNEL_DIR/build" --target microos_sign
-          test -x "$KERNEL_DIR/build/tools/microos_sign"
-          usage=$("$KERNEL_DIR/build/tools/microos_sign" 2>&1 || true)
+          cmake -S "$RUNNER_TEMP/kernel" -B "$RUNNER_TEMP/kernel/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/kernel/build" --target microos_sign
+          test -x "$RUNNER_TEMP/kernel/build/tools/microos_sign"
+          usage=$("$RUNNER_TEMP/kernel/build/tools/microos_sign" 2>&1 || true)
           case "$usage" in
               *sign-file*) ;;
               *)
@@ -103,7 +102,7 @@ jobs:
 
           # The secret has to be the key this repository serves: a signature by
           # some other key installs nowhere.
-          sign="$KERNEL_DIR/build/tools/microos_sign"
+          sign="$RUNNER_TEMP/kernel/build/tools/microos_sign"
           "$sign" pubkey --key "$key" --pub "$RUNNER_TEMP/microos-progs.pub"
           if ! cmp -s "$RUNNER_TEMP/microos-progs.pub" keys/microos-progs.pub; then
               message="MICROOS_PROGS_KEY does not match keys/microos-progs.pub;"
