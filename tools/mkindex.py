@@ -41,7 +41,8 @@ SIGNATURE = ROOT / "index.json.sig"
 PAGE = ROOT / "index.html"
 
 # The limits of components/pkg/include/pkg/pkg.h.
-LIMITS = {"name": 32, "version": 24, "machine": 16, "file": 64, "summary": 64}
+LIMITS = {"name": 32, "version": 24, "machine": 16, "file": 64, "summary": 64,
+          "license": 64, "source": 128}
 INDEX_MAX = 32
 
 # NAME-VERSION-MACHINE.mox, the name `pkg` derives when the entry has no file.
@@ -112,6 +113,44 @@ def find_sign_tool(explicit: str | None) -> str | None:
     return None
 
 
+# The families `pkg` calls copyleft (components/pkg/src/pkg.c). A package of
+# one of them is refused by the installer when it names no source, and refused
+# here when the source it names is not the tarball in this tree.
+COPYLEFT = ("gpl-", "lgpl-", "agpl-", "cddl-")
+HEX64 = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
+def check_source_offer(entry: dict) -> None:
+    """The source of a copyleft package, in the tree and not only in a field.
+
+    ADR 0025 makes the exact source a condition of the install: `pkg` asks the
+    index for `source` and a 64-digit `source_sha256`, and this repository asks
+    the same question one step earlier and answers it with the bytes - the
+    tarball under `sources/` is the file the package was built from, and the
+    digest in `meta/` has to be its own (`docs/porting-gpl.md` §1 and §3 of the
+    kernel tree).
+    """
+    license_text = str(entry.get("license", ""))
+    if not license_text.lower().startswith(COPYLEFT):
+        return
+
+    if not entry.get("source"):
+        fail(f"{entry['file']} is {license_text} and names no source")
+
+    named = str(entry.get("source_sha256", ""))
+    if not HEX64.match(named):
+        fail(f"{entry['file']} is {license_text} and source_sha256 is not 64 hexadecimal digits")
+
+    tarball = ROOT / "sources" / f"{entry['name']}-{entry['version']}.tar.gz"
+    if not tarball.exists():
+        fail(f"{entry['file']} names the source {named[:12]}... and {tarball.relative_to(ROOT)} "
+             f"is not there: the source of a copyleft package is a file of this tree")
+
+    actual = digest(tarball)
+    if actual != named.lower():
+        fail(f"{tarball.name} is {actual}, and {entry['file']} names {named}")
+
+
 def collect(machine: str, abi: int) -> list[dict]:
     packages = []
     seen = {}
@@ -147,11 +186,17 @@ def collect(machine: str, abi: int) -> list[dict]:
         summary = meta.get("summary")
         if summary is not None:
             entry["summary"] = check_text("summary", summary)
-        for field in ("license", "source", "source_sha256", "homepage"):
+        for field in ("source_sha256", "homepage"):
             if meta.get(field):
                 entry[field] = meta[field]
+        # The two the client keeps in a fixed buffer: a longer string would be
+        # cut by `pkg` and the machine would print half of it.
+        for field in ("license", "source"):
+            if meta.get(field):
+                entry[field] = check_text(field, str(meta[field]))
         if entry["machine"] != machine and meta.get("machine"):
             fail(f"{path.name} names {machine} and {entry['machine']} at once")
+        check_source_offer(entry)
         packages.append(entry)
 
     if len(packages) > INDEX_MAX:
