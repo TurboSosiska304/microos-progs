@@ -141,6 +141,20 @@ diff)
         setmode strftime umaxtostr xmalloc xstrtoumax"
     extra="-DHAVE_CONFIG_H=1 -std=gnu89"
     ;;
+gzip)
+    # The release of 1993 has no config.h: its answers are DEFS on the command
+    # line. The port keeps them in port/config.h and forces the file into every
+    # source; the name is relative to the working directory of the build, which
+    # the loop below sets to the tree it compiles. `getopt.c` is compiled
+    # because gzip asks for `getopt_long`, and the library has only `getopt`.
+    # There is no C file of the port: the two calls this system lacks (`utime`,
+    # `chown`) are the two the release has a define for (NO_UTIME, NO_CHOWN).
+    srcdir=gzip-$version
+    portfile=
+    sources="gzip zip deflate trees bits unzip inflate util crypt lzw unlzw \
+        unpack unlzh getopt"
+    extra="-std=gnu89 -include port/config.h"
+    ;;
 *)
     die "$name has no recipe in build.sh"
     ;;
@@ -213,7 +227,9 @@ for source in $sources; do
     [ -n "$file" ] || die "the tree of $srcdir has no $source.c"
     compile "$file" "$work/obj/$source.o"
 done
-compile "$work/src/$srcdir/port/$portfile.c" "$work/obj/$portfile.o"
+if [ -n "$portfile" ]; then
+    compile "$work/src/$srcdir/port/$portfile.c" "$work/obj/$portfile.o"
+fi
 
 image=$name-$version-$MACHINE.mox
 sh "$sdk/bin/link_program.sh" \

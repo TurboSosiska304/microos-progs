@@ -1,0 +1,8 @@
+{
+  "summary": "compresses and expands files (GNU gzip 1.2.4)",
+  "license": "GPL-2.0-or-later AND MIT",
+  "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/gzip-1.2.4.tar.gz",
+  "source_sha256": "1ca41818a23c9c59ef1d5e1d00c0d5eaa2285d931c0fb059637d7c0cc02ad967",
+  "machine": "x86_64",
+  "abi": 2
+}

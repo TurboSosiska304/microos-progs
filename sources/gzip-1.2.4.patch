@@ -1,0 +1,36 @@
+The port of gzip 1.2.4 to Micro OS: one hunk of the release. Everything else
+the machine needs is a file of its own in src/gzip/port/.
+
+Why, hunk by hunk:
+
+  getopt.c   The release carries the GNU getopt of 1993 for a program that
+             wants `getopt_long`, which the library of this system does not
+             have, so the file is compiled. The half of it for a host without
+             <string.h> declares `strncmp` with an `int` count - the width of
+             a size on the 16-bit machines it was written for - and this
+             system's <string.h> declares `size_t`: the two are a conflict,
+             and the library's declaration is the true one on a 64-bit
+             machine. <stddef.h> comes with it, because that is where the
+             count type lives when a file keeps its own declarations.
+
+The two answer files of `configure` are not a hunk: the release of 1993 has no
+config.h at all, it keeps its answers in DEFS on the command line of its
+Makefile, so src/gzip/port/config.h is forced into every source by the build
+(-include) and the tree stays byte for byte.
+
+Apply with: patch -p1 < sources/gzip-1.2.4.patch
+
+--- a/gzip-1.2.4/getopt.c
++++ b/gzip-1.2.4/getopt.c
+@@ -170,9 +170,10 @@
+    whose names are inconsistent.  */
+ 
+ #if __STDC__ || defined(PROTO)
++#include <stddef.h>
+ extern char *getenv(const char *name);
+ extern int  strcmp (const char *s1, const char *s2);
+-extern int  strncmp(const char *s1, const char *s2, int n);
++extern int  strncmp(const char *s1, const char *s2, size_t n);
+ 
+ static int my_strlen(const char *s);
+ static char *my_index (const char *str, int chr);
