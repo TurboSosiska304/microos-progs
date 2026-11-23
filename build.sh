@@ -118,7 +118,9 @@ patch)
     # The release is C89 and old-style: its `char *malloc ();` is a conflict
     # under the default dialect of a compiler of 2026, and `-std=gnu89` is the
     # dialect it was written in. HAVE_CONFIG_H makes it read port/config.h.
-    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    # -Drename=patch_rename is the wrapper of a name the kernel of 1.4.0-rc1
+    # does not resolve when it is relative (port/patch_port.c).
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89 -Drename=patch_rename"
     ;;
 *)
     die "$name has no recipe in build.sh"

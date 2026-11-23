@@ -26,7 +26,7 @@ its replacement (`rename`).
 | File | What |
 |---|---|
 | `port/config.h` | the answers of `configure`, written by hand |
-| `port/patch_port.c` | the calls the ABI does not have (`utime`, `system`, `mktemp`, `creat`, `kill`, `geteuid`, `setbuf`) |
+| `port/patch_port.c` | the calls the ABI does not have (`utime`, `system`, `mktemp`, `creat`, `kill`, `geteuid`, `setbuf`) and `rename` with a relative name, which the kernel of 1.4.0-rc1 answers EINVAL |
 | `port/utime.h` | `<utime.h>`, which the library of a program does not carry |
 
 Everything else is the release, byte for byte, with the two hunks named in

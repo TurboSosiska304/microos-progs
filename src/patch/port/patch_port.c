@@ -22,6 +22,10 @@
 
 #include "utime.h"
 
+/* The sources of the release are compiled with -Drename=patch_rename (see the
+ * wrapper at the end of this file); this file calls the library's rename. */
+#undef rename
+
 /* `-T` / `-Z` ask patch to give the file the moment of the diff. This system
  * has no call for it (the filesystem owns the moment and the ABI answers
  * ENOSYS for `utimes`), so the answer is the honest one: the caller says the
@@ -121,4 +125,48 @@ int kill(int pid, int number)
 
     errno = ENOSYS;
     return -1;
+}
+
+/*
+ * The rename of this platform with a relative name.
+ *
+ * The kernel of 1.4.0-rc1 resolves a relative name for `open`, `stat` and
+ * `unlink`, and answers EINVAL for the destination of a `rename` that is not
+ * a path from the root: patch moves its output into place with a rename, so
+ * `patch -p0 one.txt one.diff` would leave the file untouched and the port
+ * would look broken. The port puts the cwd the shell handed the program in
+ * front of both names, which is the path the source means, and keeps the
+ * answer of the call. A kernel that resolves the two names itself makes this
+ * wrapper a call of the library with two absolute names, which is the same
+ * call.
+ *
+ * The sources are compiled with -Drename=patch_rename (build.sh), and the
+ * `#undef` above makes this file see the library's own name.
+ */
+static void absolute_name(const char *name, char *out, size_t size)
+{
+    char cwd[256];
+
+    if (name[0] == '/' || getcwd(cwd, sizeof(cwd)) == NULL) {
+        snprintf(out, size, "%s", name);
+        return;
+    }
+
+    if (strcmp(cwd, "/") == 0) {
+        snprintf(out, size, "/%s", name);
+        return;
+    }
+
+    snprintf(out, size, "%s/%s", cwd, name);
+}
+
+int patch_rename(const char *from, const char *to)
+{
+    char source[512];
+    char target[512];
+
+    absolute_name(from, source, sizeof(source));
+    absolute_name(to, target, sizeof(target));
+
+    return rename(source, target);
 }
