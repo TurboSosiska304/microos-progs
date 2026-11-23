@@ -14,6 +14,19 @@
       "summary": "says hello",
       "license": "MIT",
       "source": "https://github.com/TurboSosiska304/Micro_OS/blob/v1.1.2/ports/port_x86_64/programs/hello.c"
+    },
+    {
+      "name": "patch",
+      "version": "2.5.4",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 71744,
+      "sha256": "4d6040f6c8357df69f633003f2ab117f260ca15fa7422811e0b6b96013170a2c",
+      "file": "patch-2.5.4-x86_64.mox",
+      "summary": "applies a diff to a file (GNU patch 2.5.4)",
+      "source_sha256": "dd2fc5a745bfca5450d13d7032fdc47ab102514aae3efb3fe334a6eff87df799",
+      "license": "GPL-2.0-or-later AND MIT",
+      "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/patch-2.5.4.tar.gz"
     }
   ]
 }

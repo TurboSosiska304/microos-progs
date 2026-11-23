@@ -7,11 +7,16 @@ as a condition of the license, and it is the reason this directory exists.
 ## What a copyleft package puts here
 
 ```text
-sources/NAME-VERSION/            the upstream tree as it was taken
-sources/NAME-VERSION.tar.gz      the same tree, the exact bytes of `source_sha256`
+src/NAME/                        the upstream tree with the port applied, and port/
+sources/NAME-VERSION.tar.gz      the exact bytes of the release
 sources/NAME-VERSION.patch       every change this port takes, in order
 sources/NAME-VERSION/BUILD       the command that produced the package
 ```
+
+The tree of `src/NAME/` is the tarball with the patch applied: it is the tree a
+reader browses, and `build.sh` never reads it except for `port/` - the bytes
+of the build are the tarball and the patch, so a drift between the two shows
+up as a build that does not apply.
 
 Three rules:
 

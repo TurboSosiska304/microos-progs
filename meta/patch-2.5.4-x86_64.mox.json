@@ -1,0 +1,8 @@
+{
+  "summary": "applies a diff to a file (GNU patch 2.5.4)",
+  "license": "GPL-2.0-or-later AND MIT",
+  "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/patch-2.5.4.tar.gz",
+  "source_sha256": "dd2fc5a745bfca5450d13d7032fdc47ab102514aae3efb3fe334a6eff87df799",
+  "machine": "x86_64",
+  "abi": 2
+}

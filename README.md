@@ -20,10 +20,45 @@ microos-progs.pub              the key at the root, for `wget` on the machine
 keys/microos-progs.pub         the same key, where a reader looks for it
 meta/<program>.json            summary, license, source of a program (read by mkindex)
 licenses/<program>/            the license texts a package carries
-sources/                       the sources of the packages that must ship them
+src/<program>/                 the vendored upstream tree and its port/ layer
+sources/                       the exact bytes, the patches and the BUILD of a package
+build.sh                       build one package with the SDK and sign the image
 tools/mkindex.py               builds and signs index.json from the files here
 .github/workflows/             the checks and the publication
 ```
+
+## The packages
+
+| Package | Version | License | Image | What it proves |
+|---|---|---|---|---|
+| `hello` | 1.0.0 | MIT | 4 KiB | a program of the tree: the argument vector and the console |
+| `patch` | 2.5.4 (GNU patch) | `GPL-2.0-or-later AND MIT` | 70 KiB | writes a file from a diff: the mode, the `rename`, a temporary file |
+
+`patch` is the first copyleft package: `sources/patch-2.5.4.tar.gz` is the
+upstream release byte for byte, `sources/patch-2.5.4.patch` is the two hunks
+of the port with the reason of each, `src/patch/port/` is the layer the build
+copies over the tree, and `sources/patch-2.5.4/BUILD` is the command that made
+the image. `make check` also verifies that `source_sha256` in the index is the
+digest of that tarball, so the source offer of the license is a file of this
+repository and not a URL that may move.
+
+### Building a package
+
+The images are built with the SDK of the kernel tree and nothing else
+(`make sdk` writes `build-sdk/microos-sdk/<version>/`):
+
+```bash
+sh build.sh patch 2.5.4 --sdk ~/Micro_OS/build-sdk/microos-sdk/1.4.0-rc1
+make index      # the new .mox, its signature and the meta are in the index
+make check      # every digest, source_sha256 against sources/, both signatures
+```
+
+`build.sh` reads `sources/<name>-<version>.tar.gz`, applies
+`sources/<name>-<version>.patch`, copies `src/<name>/port/`, compiles with the
+flags of the SDK, links with its `link_program.sh` and signs with its
+`microos_sign`. The tree of the kernel is never read, and the build is
+reproducible: the same inputs give the same `patch-2.5.4-x86_64.mox` and the
+same sha-256.
 
 `pkg` fetches `<base>/index.json.sig` and `<base>/index.json`, verifies the
 signature against `/etc/pkg/keys/microos-progs.pub`, then fetches
@@ -226,9 +261,12 @@ which is what keeps that order honest.
 
 ## What is not here yet
 
-* The SDK: the programs of this repository are built against the headers,
-  `libc` and linker script of the kernel tree, which `1.3` publishes as a
-  sysroot (`make sdk`). Until then a package is built from a checkout of
-  `Micro_OS` by hand.
-* `license` and `source` in the index as fields `pkg` enforces; today they are
-  metadata of this repository and are checked by `make check`.
+* Four of the five programs of the milestone: `diff` (diffutils), `sed`,
+  `gzip` and `make`. The first three are built with autotools and vendor
+  gnulib, whose headers are a product of a `configure` run that cannot happen
+  for a freestanding target; `make` is a program of `fork`, `execve` and a
+  pipe, and a program of this machine has no pipe of its own yet. `patch`
+  2.5.4 was the one of the five whose release still builds with a `config.h`
+  a person can write by hand; the notes are in `src/patch/README.md`.
+* The checks of the CI rebuild the images: `check.yml` verifies what is
+  committed, and a package is built by hand (`build.sh`) before it lands.

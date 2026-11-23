@@ -1,0 +1,47 @@
+The port of patch 2.5.4 to Micro OS: the two hunks of upstream a port layer
+cannot answer.
+
+Why, hunk by hunk:
+
+  common.h  The headers of the ABI of this system include <stdbool.h> (the
+            kernel's own header types its flags with `bool`), so the macro
+            `bool` is already there when the release types a `bool` of its
+            own. A typedef of a name a macro defines is an error, and the
+            release's `typedef int bool` is the one place it happens.
+
+  pch.h     The release declares `pch_says_nonexistent` as returning `int`
+            and defines it as returning `bool`. On the host of 1999 the two
+            were the same type, so the difference was invisible; here `bool`
+            is `_Bool`, and the two declarations are a conflict. The
+            definition is the one that means it (`bool`), so the declaration
+            follows it.
+
+Everything else the port needs is a file of its own in src/patch/port/ and
+not a change to the release.
+
+Apply with: patch -p1 < sources/patch-2.5.4.patch
+--- a/patch-2.5.4/common.h
++++ b/patch-2.5.4/common.h
+@@ -151,7 +151,11 @@
+ 
+ /* typedefs */
+ 
++/* Micro OS: the headers of the ABI include <stdbool.h>, which defines the
++   macro `bool`; a typedef of the same name is an error there. */
++#ifndef bool
+ typedef int bool;			/* must promote to itself */
++#endif
+ typedef off_t LINENUM;			/* must be signed */
+ 
+ /* globals */
+--- a/patch-2.5.4/pch.h
++++ b/patch-2.5.4/pch.h
+@@ -16,7 +16,7 @@
+ char *pfetch PARAMS ((LINENUM));
+ char pch_char PARAMS ((LINENUM));
+ int another_hunk PARAMS ((enum diff, int));
+-int pch_says_nonexistent PARAMS ((int));
++bool pch_says_nonexistent PARAMS ((int));
+ size_t pch_line_len PARAMS ((LINENUM));
+ time_t pch_timestamp PARAMS ((int));
+ void do_ed_script PARAMS ((FILE *));
