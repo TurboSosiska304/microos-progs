@@ -1,0 +1,8 @@
+{
+  "summary": "compares two files line by line (GNU diff 2.8.1)",
+  "license": "GPL-2.0-or-later AND MIT",
+  "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/diff-2.8.1.tar.gz",
+  "source_sha256": "c5001748b069224dd98bf1bb9ee877321c7de8b332c8aad5af3e2a7372d23f5a",
+  "machine": "x86_64",
+  "abi": 2
+}

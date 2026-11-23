@@ -33,6 +33,8 @@ tools/mkindex.py               builds and signs index.json from the files here
 |---|---|---|---|---|
 | `hello` | 1.0.0 | MIT | 4 KiB | a program of the tree: the argument vector and the console |
 | `patch` | 2.5.4 (GNU patch) | `GPL-2.0-or-later AND MIT` | 70 KiB | writes a file from a diff: the mode, the `rename`, a temporary file |
+| `diff` | 2.8.1 (GNU diffutils) | `GPL-2.0-or-later AND MIT` | 86 KiB | reads two files, compares them line by line and exits with a status: the regex and the `fnmatch` of the release |
+| `gzip` | 1.2.4 (GNU gzip) | `GPL-2.0-or-later AND MIT` | 58 KiB | a stream through a compressor: the release's deflate and inflate, the mode of the file |
 
 `patch` is the first copyleft package: `sources/patch-2.5.4.tar.gz` is the
 upstream release byte for byte, `sources/patch-2.5.4.patch` is the two hunks
@@ -41,6 +43,16 @@ copies over the tree, and `sources/patch-2.5.4/BUILD` is the command that made
 the image. `make check` also verifies that `source_sha256` in the index is the
 digest of that tarball, so the source offer of the license is a file of this
 repository and not a URL that may move.
+
+`diff` follows the same recipe with diffutils 2.8.1 (2002), the last release of
+the line before the move to gnulib: the program of a package is the name of its
+file, so its tarball is `sources/diff-2.8.1.tar.gz` and holds the upstream
+`diffutils-2.8.1/` tree. `src/diff/README.md` says what the port had to give it.
+
+`gzip` is the same recipe with gzip 1.2.4 (1993): the release whose
+`deflate.c`, `inflate.c` and `trees.c` zlib grew out of, and one whose
+`configure` keeps its answers on the command line instead of a config.h.
+`src/gzip/README.md` says what the port had to give it.
 
 ### Building a package
 
