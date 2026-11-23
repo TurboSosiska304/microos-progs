@@ -107,8 +107,11 @@ patchfile=$ROOT/sources/$name-$version.patch
 [ -f "$patchfile" ] || die "no $patchfile"
 
 # The recipe of one package: the directory of the tarball, the file of the
-# port layer, the sources of the image and the flags they need beyond the
-# ones of the SDK.
+# port layer, the sources of the image, the directories they live in (the
+# root of the release, or src/ and lib/ of it) and the flags they need beyond
+# the ones of the SDK.
+search=.
+includes=
 case "$name" in
 patch)
     srcdir=patch-$version
@@ -121,6 +124,22 @@ patch)
     # -Drename=patch_rename is the wrapper of a name the kernel of 1.4.0-rc1
     # does not resolve when it is relative (port/patch_port.c).
     extra="-DHAVE_CONFIG_H=1 -std=gnu89 -Drename=patch_rename"
+    ;;
+diff)
+    # The release keeps its fifteen sources in src/ and the library it brings
+    # in lib/; the child `.c` of an inttostr is an include of another file and
+    # is not compiled on its own. `-std=gnu89` is the dialect of 2002: the
+    # release defines its functions the old way and types `bool` as `int` on a
+    # host without <stdbool.h>. HAVE_CONFIG_H makes it read port/config.h.
+    srcdir=diffutils-$version
+    portfile=diff_port
+    search=". src lib"
+    includes="src lib"
+    sources="analyze context diff dir ed ifdef io normal side util version \
+        basename c-stack cmpbuf error exclude exitfail freesoft fnmatch getopt \
+        getopt1 hard-locale imaxtostr offtostr prepargs posixver quotesys regex \
+        setmode strftime umaxtostr xmalloc xstrtoumax"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
     ;;
 *)
     die "$name has no recipe in build.sh"
@@ -148,23 +167,51 @@ chmod -R u+w "$work/src"
 [ -d "$ROOT/src/$name/port" ] || die "no src/$name/port"
 cp -R "$ROOT/src/$name/port" "$work/src/$srcdir/port"
 
+# The tree of the release is the working directory of the compile: a source
+# that names a file beside itself (`#include "regex.h"`, `-include
+# port/config.h`) finds the one the patch or the port put there.
+cd "$work/src/$srcdir"
+
 # The flags of the SDK README's recipe, with the port's includes in front of
-# the SDK's: a header of the port shadows the one of the library.
+# the SDK's: a header of the port shadows the one of the library. A release
+# with its sources under src/ and its library under lib/ names those two
+# directories too, in the order the Makefile of the release uses.
 compile()
 {
-    # shellcheck disable=SC2086  # $extra is a list of words on purpose
-    $COMPILER -Os -ffreestanding -nostdinc \
+    source_file=$1
+    object_file=$2
+    set -- -Os -ffreestanding -nostdinc \
         -isystem "$sdk/include" -isystem "$compiler_include" \
         -march=x86-64 -mno-red-zone -fno-pic -fno-pie -fno-stack-protector \
         -fno-asynchronous-unwind-tables -fno-merge-constants \
         -ffunction-sections -fdata-sections -mgeneral-regs-only \
-        -I"$work/src/$srcdir" -I"$work/src/$srcdir/port" $extra \
-        -c "$1" -o "$2"
+        -I"$work/src/$srcdir" -I"$work/src/$srcdir/port"
+    for dir in $includes; do
+        set -- "$@" -I"$work/src/$srcdir/$dir"
+    done
+    # shellcheck disable=SC2086  # $extra is a list of words on purpose
+    $COMPILER "$@" $extra -c "$source_file" -o "$object_file"
 }
 
 echo "build: $($COMPILER --version 2>/dev/null | head -n 1)"
 for source in $sources; do
-    compile "$work/src/$srcdir/$source.c" "$work/obj/$source.o"
+    file=
+    for dir in $search; do
+        # A dot is the root of the release: the path of a source is the tree
+        # and the name, with no "./" in it, because the compiler writes the
+        # name it was given into `__FILE__` of an assertion of the release.
+        if [ "$dir" = . ]; then
+            candidate=$work/src/$srcdir/$source.c
+        else
+            candidate=$work/src/$srcdir/$dir/$source.c
+        fi
+        if [ -f "$candidate" ]; then
+            file=$candidate
+            break
+        fi
+    done
+    [ -n "$file" ] || die "the tree of $srcdir has no $source.c"
+    compile "$file" "$work/obj/$source.o"
 done
 compile "$work/src/$srcdir/port/$portfile.c" "$work/obj/$portfile.o"
 

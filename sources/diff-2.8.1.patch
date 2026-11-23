@@ -1,0 +1,171 @@
+The port of GNU diffutils 2.8.1 to Micro OS: one hunk of the release and the
+two headers a `configure` run would have written.
+
+Why, hunk by hunk:
+
+  src/system.h   diff.c sets the moment of a file it writes from a
+                 `struct timeval`, which the release takes from <time.h> on a
+                 host of 2002 (with _GNU_SOURCE, a glibc <time.h> brings it
+                 along). The <time.h> of this library is the C one and has no
+                 `struct timeval`; <sys/time.h> is where this system keeps it,
+                 so the file that asks `gettimeofday` includes that header.
+
+  lib/regex.h    every program of the release includes <regex.h> and uses the
+                 GNU interface (`re_compile_pattern`, `re_search`, the
+                 `fastmap` of a pattern), not the POSIX one; the sources of
+                 the release carry that interface in lib/regex.c and a
+                 `configure` run writes lib/regex.h from lib/regex.hin. There
+                 is no `configure` here, so the file is in this patch, byte
+                 for byte as the `.hin` is: it names <posix/regex.h> of the
+                 release for the public types.
+
+  lib/fnmatch.h  the same for the pattern of a name: lib/fnmatch.c is the
+                 implementation the release uses when the host has none, and
+                 this machine's <fnmatch.h> lacks the two flags diff needs
+                 (FNM_LEADING_DIR, FNM_CASEFOLD of `-i` on file names). The
+                 release's own fnmatch is compiled, so its header is written
+                 from lib/fnmatch.hin, as `configure` would.
+
+Everything else the port needs is a file of its own in src/diff/port/ and not
+a change to the release: the answers of `configure` (port/config.h) and the
+two calls the ABI of this system lacks (port/diff_port.c).
+
+Apply with: patch -p1 < sources/diff-2.8.1.patch
+
+--- a/diffutils-2.8.1/src/system.h
++++ b/diffutils-2.8.1/src/system.h
+@@ -124,6 +124,13 @@
+ # include <sys/time.h>
+ #endif
+ 
++/* Micro OS: <time.h> of this library does not carry `struct timeval`, which
++   diff.c needs for the moment of a file it is about to write. A host whose
++   <time.h> had it got it from a header of its own. */
++#if HAVE_GETTIMEOFDAY
++# include <sys/time.h>
++#endif
++
+ #if HAVE_FCNTL_H
+ # include <fcntl.h>
+ #else
+--- /dev/null
++++ b/diffutils-2.8.1/lib/regex.h
+@@ -0,0 +1,46 @@
++#ifndef _REGEX_H
++#include <posix/regex.h>
++
++/* Document internal interfaces.  */
++extern reg_syntax_t __re_set_syntax _RE_ARGS ((reg_syntax_t syntax));
++
++extern const char *__re_compile_pattern
++  _RE_ARGS ((const char *pattern, size_t length,
++             struct re_pattern_buffer *buffer));
++
++extern int __re_compile_fastmap _RE_ARGS ((struct re_pattern_buffer *buffer));
++
++extern int __re_search
++  _RE_ARGS ((struct re_pattern_buffer *buffer, const char *string,
++            int length, int start, int range, struct re_registers *regs));
++
++extern int __re_search_2
++  _RE_ARGS ((struct re_pattern_buffer *buffer, const char *string1,
++             int length1, const char *string2, int length2,
++             int start, int range, struct re_registers *regs, int stop));
++
++extern int __re_match
++  _RE_ARGS ((struct re_pattern_buffer *buffer, const char *string,
++             int length, int start, struct re_registers *regs));
++
++extern int __re_match_2
++  _RE_ARGS ((struct re_pattern_buffer *buffer, const char *string1,
++             int length1, const char *string2, int length2,
++             int start, struct re_registers *regs, int stop));
++
++extern void __re_set_registers
++  _RE_ARGS ((struct re_pattern_buffer *buffer, struct re_registers *regs,
++             unsigned num_regs, regoff_t *starts, regoff_t *ends));
++
++extern int __regcomp _RE_ARGS ((regex_t *__preg, const char *__pattern,
++				int __cflags));
++
++extern int __regexec _RE_ARGS ((const regex_t *__preg,
++				const char *__string, size_t __nmatch,
++				regmatch_t __pmatch[], int __eflags));
++
++extern size_t __regerror _RE_ARGS ((int __errcode, const regex_t *__preg,
++				    char *__errbuf, size_t __errbuf_size));
++
++extern void __regfree _RE_ARGS ((regex_t *__preg));
++#endif
+--- /dev/null
++++ b/diffutils-2.8.1/lib/fnmatch.h
+@@ -0,0 +1,69 @@
++/* Copyright (C) 1991, 1992, 1993 Free Software Foundation, Inc.
++
++NOTE: The canonical source of this file is maintained with the GNU C Library.
++Bugs can be reported to bug-glibc@prep.ai.mit.edu.
++
++This program is free software; you can redistribute it and/or modify it
++under the terms of the GNU General Public License as published by the
++Free Software Foundation; either version 2, or (at your option) any
++later version.
++
++This program is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License
++along with this program; if not, write to the Free Software Foundation,
++Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
++
++#ifndef	_FNMATCH_H
++
++#define	_FNMATCH_H	1
++
++#ifdef	__cplusplus
++extern "C" {
++#endif
++
++#if defined (__cplusplus) || (defined (__STDC__) && __STDC__)
++#undef	__P
++#define	__P(protos)	protos
++#else /* Not C++ or ANSI C.  */
++#undef	__P
++#define	__P(protos)	()
++/* We can get away without defining `const' here only because in this file
++   it is used only inside the prototype for `fnmatch', which is elided in
++   non-ANSI C where `const' is problematical.  */
++#endif /* C++ or ANSI C.  */
++
++
++/* We #undef these before defining them because some losing systems
++   (HP-UX A.08.07 for example) define these in <unistd.h>.  */
++#undef	FNM_PATHNAME
++#undef	FNM_NOESCAPE
++#undef	FNM_PERIOD
++
++/* Bits set in the FLAGS argument to `fnmatch'.  */
++#define	FNM_PATHNAME	(1 << 0) /* No wildcard can ever match `/'.  */
++#define	FNM_NOESCAPE	(1 << 1) /* Backslashes don't quote special chars.  */
++#define	FNM_PERIOD	(1 << 2) /* Leading `.' is matched only explicitly.  */
++
++#if !defined (_POSIX_C_SOURCE) || _POSIX_C_SOURCE < 2 || defined (_GNU_SOURCE)
++#define	FNM_FILE_NAME	FNM_PATHNAME /* Preferred GNU name.  */
++#define	FNM_LEADING_DIR	(1 << 3) /* Ignore `/...' after a match.  */
++#define	FNM_CASEFOLD	(1 << 4) /* Compare without regard to case.  */
++#endif
++
++/* Value returned by `fnmatch' if STRING does not match PATTERN.  */
++#define	FNM_NOMATCH	1
++
++/* Match STRING against the filename pattern PATTERN,
++   returning zero if it matches, FNM_NOMATCH if not.  */
++extern int fnmatch __P ((const char *__pattern, const char *__string,
++			 int __flags));
++
++#ifdef	__cplusplus
++}
++#endif
++
++#endif /* fnmatch.h */
