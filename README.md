@@ -33,6 +33,7 @@ tools/mkindex.py               builds and signs index.json from the files here
 |---|---|---|---|---|
 | `hello` | 1.0.0 | MIT | 4 KiB | a program of the tree: the argument vector and the console |
 | `patch` | 2.5.4 (GNU patch) | `GPL-2.0-or-later AND MIT` | 70 KiB | writes a file from a diff: the mode, the `rename`, a temporary file |
+| `sed` | 4.0.9 (GNU sed) | `GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT` | 75 KiB | a regular expression compiled and matched by the program, and a file rewritten in place |
 
 `patch` is the first copyleft package: `sources/patch-2.5.4.tar.gz` is the
 upstream release byte for byte, `sources/patch-2.5.4.patch` is the two hunks

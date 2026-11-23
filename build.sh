@@ -125,6 +125,16 @@ patch)
     # does not resolve when it is relative (port/patch_port.c).
     extra="-DHAVE_CONFIG_H=1 -std=gnu89 -Drename=patch_rename"
     ;;
+sed)
+    srcdir=sed-$version
+    portfile=sed_port
+    # `lib/` holds `regex_.h`, `obstack.h` and `strverscmp.h`; the release is
+    # built with `-Ilib` by its own Makefile.
+    subdirs=lib
+    sources="sed/compile sed/execute sed/fmt sed/regexp sed/sed \
+        lib/getopt lib/getopt1 lib/obstack lib/regex lib/strverscmp lib/utils"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    ;;
 *)
     die "$name has no recipe in build.sh"
     ;;
