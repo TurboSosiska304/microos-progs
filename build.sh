@@ -107,8 +107,11 @@ patchfile=$ROOT/sources/$name-$version.patch
 [ -f "$patchfile" ] || die "no $patchfile"
 
 # The recipe of one package: the directory of the tarball, the file of the
-# port layer, the sources of the image and the flags they need beyond the
-# ones of the SDK.
+# port layer, the subdirectories of the release that hold headers the build
+# reads, the sources of the image and the flags they need beyond the ones of
+# the SDK.
+subdirs=
+float=
 case "$name" in
 patch)
     srcdir=patch-$version
@@ -149,22 +152,33 @@ chmod -R u+w "$work/src"
 cp -R "$ROOT/src/$name/port" "$work/src/$srcdir/port"
 
 # The flags of the SDK README's recipe, with the port's includes in front of
-# the SDK's: a header of the port shadows the one of the library.
+# the SDK's and the subdirectories of the release before them.
+include_flags=
+for dir in $subdirs; do
+    include_flags="$include_flags -I$work/src/$srcdir/$dir"
+done
+
 compile()
 {
-    # shellcheck disable=SC2086  # $extra is a list of words on purpose
+    regs=-mgeneral-regs-only
+    [ "$float" = yes ] && regs=
+    # shellcheck disable=SC2086  # the lists of words are on purpose
     $COMPILER -Os -ffreestanding -nostdinc \
         -isystem "$sdk/include" -isystem "$compiler_include" \
         -march=x86-64 -mno-red-zone -fno-pic -fno-pie -fno-stack-protector \
         -fno-asynchronous-unwind-tables -fno-merge-constants \
-        -ffunction-sections -fdata-sections -mgeneral-regs-only \
-        -I"$work/src/$srcdir" -I"$work/src/$srcdir/port" $extra \
+        -ffunction-sections -fdata-sections $regs \
+        -I"$work/src/$srcdir" $include_flags -I"$work/src/$srcdir/port" $extra \
         -c "$1" -o "$2"
 }
 
 echo "build: $($COMPILER --version 2>/dev/null | head -n 1)"
 for source in $sources; do
-    compile "$work/src/$srcdir/$source.c" "$work/obj/$source.o"
+    # A source of a subdirectory (`sed/compile`, `lib/regex`) keeps its place
+    # in the name of the object, with a dash: one directory of objects holds
+    # the image and the link names them all.
+    object=$(echo "$source" | tr '/' '-')
+    compile "$work/src/$srcdir/$source.c" "$work/obj/$object.o"
 done
 compile "$work/src/$srcdir/port/$portfile.c" "$work/obj/$portfile.o"
 
