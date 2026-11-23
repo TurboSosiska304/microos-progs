@@ -1,0 +1,8 @@
+{
+  "summary": "the stream editor of GNU: substitutes text (GNU sed 4.0.9)",
+  "license": "GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT",
+  "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/sed-4.0.9.tar.gz",
+  "source_sha256": "c365874794187f8444e5d22998cd5888ffa47f36def4b77517a808dec27c0600",
+  "machine": "x86_64",
+  "abi": 2
+}

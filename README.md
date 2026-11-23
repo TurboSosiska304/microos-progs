@@ -35,6 +35,8 @@ tools/mkindex.py               builds and signs index.json from the files here
 | `patch` | 2.5.4 (GNU patch) | `GPL-2.0-or-later AND MIT` | 70 KiB | writes a file from a diff: the mode, the `rename`, a temporary file |
 | `diff` | 2.8.1 (GNU diffutils) | `GPL-2.0-or-later AND MIT` | 86 KiB | reads two files, compares them line by line and exits with a status: the regex and the `fnmatch` of the release |
 | `gzip` | 1.2.4 (GNU gzip) | `GPL-2.0-or-later AND MIT` | 58 KiB | a stream through a compressor: the release's deflate and inflate, the mode of the file |
+| `sed` | 4.0.9 (GNU sed) | `GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT` | 75 KiB | a regular expression compiled and matched by the program, and a file rewritten in place |
+| `tar` | 1.13.25 (GNU tar) | `GPL-2.0-or-later AND MIT` | 116 KiB | an archive written and read back: the header, the modes, the calls of the filesystem |
 
 `patch` is the first copyleft package: `sources/patch-2.5.4.tar.gz` is the
 upstream release byte for byte, `sources/patch-2.5.4.patch` is the two hunks

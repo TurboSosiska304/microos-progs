@@ -1,0 +1,51 @@
+The port of sed 4.0.9 to Micro OS: one hunk of upstream and one file that
+`configure` would write.
+
+Why, hunk by hunk:
+
+  lib/regex.h    `configure` of the release links this name to `lib/regex_.h`
+                 when the matcher of the release is the one that is built,
+                 which is the default and the one this port takes: `<regex.h>`
+                 of this system is the POSIX regcomp/regexec pair, and
+                 sed/regexp.c asks for the GNU `re_compile_pattern`,
+                 `re_search` and `re_set_syntax` of the copy in lib/regex.c.
+                 A tree that is rebuilt without a configure run carries the
+                 include itself instead of the link.
+
+  sed/execute.c  `sed -i` gives the file it writes the mode of the file it
+                 replaces. The release asks `fstat` for the mode and calls
+                 `fchmod` of the descriptor; the library of this system's
+                 `fstat` answers the size of a descriptor and reports every
+                 regular file as 0666, and the ABI has `chmod` of a name and
+                 no `fchmod`. Both names are known here (the input file and
+                 the temporary file `mkstemp` has just filled in), and the
+                 mode of the record is nine bits, which is what `chmod` of
+                 this system takes.
+
+Everything else the port needs is a file of its own in src/sed/port/ and not
+a change to the release: `port/config.h`, `port/sed_port.c` (the `mkstemp`
+this library does not carry) and nothing else.
+
+Apply with: patch -p1 < sources/sed-4.0.9.patch
+--- /dev/null
++++ b/sed-4.0.9/lib/regex.h
+@@ -0,0 +1,4 @@
++/* Micro OS: `configure` links lib/regex.h to lib/regex_.h when the release
++   builds its own matcher; a source tree that is rebuilt without a configure
++   run carries the include itself. */
++#include "regex_.h"
+--- a/sed-4.0.9/sed/execute.c
++++ b/sed-4.0.9/sed/execute.c
+@@ -533,7 +533,10 @@
+       {
+ 	struct stat st;
+-	fstat (fileno (input->fp), &st);
+-	fchmod (output_fd, st.st_mode);
++	/* Micro OS: `fstat` of this library answers the size and not the
++	   mode of a descriptor, and the ABI has `chmod` of a name and no
++	   `fchmod`. Both files have a name here. */
++	stat (input->in_file_name, &st);
++	chmod (input->out_file_name, st.st_mode & 0777);
+       }
+ #endif
+ 

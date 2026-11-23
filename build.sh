@@ -107,11 +107,11 @@ patchfile=$ROOT/sources/$name-$version.patch
 [ -f "$patchfile" ] || die "no $patchfile"
 
 # The recipe of one package: the directory of the tarball, the file of the
-# port layer, the sources of the image, the directories they live in (the
-# root of the release, or src/ and lib/ of it) and the flags they need beyond
-# the ones of the SDK.
-search=.
-includes=
+# port layer, the subdirectories of the release that hold headers the build
+# reads, the sources of the image and the flags they need beyond the ones of
+# the SDK.
+subdirs=
+float=
 case "$name" in
 patch)
     srcdir=patch-$version
@@ -125,16 +125,46 @@ patch)
     # does not resolve when it is relative (port/patch_port.c).
     extra="-DHAVE_CONFIG_H=1 -std=gnu89 -Drename=patch_rename"
     ;;
+sed)
+    srcdir=sed-$version
+    portfile=sed_port
+    # `lib/` holds `regex_.h`, `obstack.h` and `strverscmp.h`; the release is
+    # built with `-Ilib` by its own Makefile.
+    subdirs=lib
+    sources="sed/compile sed/execute sed/fmt sed/regexp sed/sed \
+        lib/getopt lib/getopt1 lib/obstack lib/regex lib/strverscmp lib/utils"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    ;;
+tar)
+    srcdir=tar-$version
+    portfile=tar_port
+    # `lib/` and `src/` hold the headers of the library and of the program.
+    subdirs="lib src"
+    sources="src/buffer src/compare src/create src/delete src/extract \
+        src/incremen src/list src/mangle src/misc src/names src/rtapelib \
+        src/tar src/update \
+        lib/addext lib/argmatch lib/backupfile lib/basename lib/dirname \
+        lib/error lib/exclude lib/fnmatch lib/full-write lib/getdate \
+        lib/getopt lib/getopt1 lib/getstr lib/hash lib/human lib/modechange \
+        lib/msleep lib/prepargs lib/print-copyr lib/quotearg lib/safe-read \
+        lib/save-cwd lib/savedir lib/unicodeio lib/xgetcwd lib/xmalloc \
+        lib/xstrdup lib/xstrtoimax lib/xstrtoul lib/xstrtoumax"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    # `human.c` formats a size with a `double` and `hash.c` prints a
+    # percentage. The port turns the XMM registers and the x87 unit on for
+    # ring 3 (ports/port_x86_64/loader32.S) and the scheduler saves neither,
+    # which is safe because `execve` waits for the program that runs; a
+    # program with numbers of its own is therefore built without
+    # -mgeneral-regs-only (share/README.md of the SDK, MICROOS_FLOAT).
+    float=yes
+    ;;
 diff)
     # The release keeps its fifteen sources in src/ and the library it brings
     # in lib/; the child `.c` of an inttostr is an include of another file and
-    # is not compiled on its own. `-std=gnu89` is the dialect of 2002: the
-    # release defines its functions the old way and types `bool` as `int` on a
-    # host without <stdbool.h>. HAVE_CONFIG_H makes it read port/config.h.
+    # is not compiled on its own. `-std=gnu89` is the dialect of 2002.
     srcdir=diffutils-$version
     portfile=diff_port
-    search=". src lib"
-    includes="src lib"
+    subdirs="src lib"
     sources="analyze context diff dir ed ifdef io normal side util version \
         basename c-stack cmpbuf error exclude exitfail freesoft fnmatch getopt \
         getopt1 hard-locale imaxtostr offtostr prepargs posixver quotesys regex \
@@ -143,12 +173,7 @@ diff)
     ;;
 gzip)
     # The release of 1993 has no config.h: its answers are DEFS on the command
-    # line. The port keeps them in port/config.h and forces the file into every
-    # source; the name is relative to the working directory of the build, which
-    # the loop below sets to the tree it compiles. `getopt.c` is compiled
-    # because gzip asks for `getopt_long`, and the library has only `getopt`.
-    # There is no C file of the port: the two calls this system lacks (`utime`,
-    # `chown`) are the two the release has a define for (NO_UTIME, NO_CHOWN).
+    # line, and the port keeps them in port/config.h, forced into every source.
     srcdir=gzip-$version
     portfile=
     sources="gzip zip deflate trees bits unzip inflate util crypt lzw unlzw \
@@ -181,55 +206,36 @@ chmod -R u+w "$work/src"
 [ -d "$ROOT/src/$name/port" ] || die "no src/$name/port"
 cp -R "$ROOT/src/$name/port" "$work/src/$srcdir/port"
 
-# The tree of the release is the working directory of the compile: a source
-# that names a file beside itself (`#include "regex.h"`, `-include
-# port/config.h`) finds the one the patch or the port put there.
-cd "$work/src/$srcdir"
-
 # The flags of the SDK README's recipe, with the port's includes in front of
-# the SDK's: a header of the port shadows the one of the library. A release
-# with its sources under src/ and its library under lib/ names those two
-# directories too, in the order the Makefile of the release uses.
+# the SDK's and the subdirectories of the release before them.
+include_flags=
+for dir in $subdirs; do
+    include_flags="$include_flags -I$work/src/$srcdir/$dir"
+done
+
 compile()
 {
-    source_file=$1
-    object_file=$2
-    set -- -Os -ffreestanding -nostdinc \
+    regs=-mgeneral-regs-only
+    [ "$float" = yes ] && regs=
+    # shellcheck disable=SC2086  # the lists of words are on purpose
+    $COMPILER -Os -ffreestanding -nostdinc \
         -isystem "$sdk/include" -isystem "$compiler_include" \
         -march=x86-64 -mno-red-zone -fno-pic -fno-pie -fno-stack-protector \
         -fno-asynchronous-unwind-tables -fno-merge-constants \
-        -ffunction-sections -fdata-sections -mgeneral-regs-only \
-        -I"$work/src/$srcdir" -I"$work/src/$srcdir/port"
-    for dir in $includes; do
-        set -- "$@" -I"$work/src/$srcdir/$dir"
-    done
-    # shellcheck disable=SC2086  # $extra is a list of words on purpose
-    $COMPILER "$@" $extra -c "$source_file" -o "$object_file"
+        -ffunction-sections -fdata-sections $regs \
+        -I"$work/src/$srcdir" $include_flags -I"$work/src/$srcdir/port" $extra \
+        -c "$1" -o "$2"
 }
 
 echo "build: $($COMPILER --version 2>/dev/null | head -n 1)"
 for source in $sources; do
-    file=
-    for dir in $search; do
-        # A dot is the root of the release: the path of a source is the tree
-        # and the name, with no "./" in it, because the compiler writes the
-        # name it was given into `__FILE__` of an assertion of the release.
-        if [ "$dir" = . ]; then
-            candidate=$work/src/$srcdir/$source.c
-        else
-            candidate=$work/src/$srcdir/$dir/$source.c
-        fi
-        if [ -f "$candidate" ]; then
-            file=$candidate
-            break
-        fi
-    done
-    [ -n "$file" ] || die "the tree of $srcdir has no $source.c"
-    compile "$file" "$work/obj/$source.o"
+    # A source of a subdirectory (`sed/compile`, `lib/regex`) keeps its place
+    # in the name of the object, with a dash: one directory of objects holds
+    # the image and the link names them all.
+    object=$(echo "$source" | tr '/' '-')
+    compile "$work/src/$srcdir/$source.c" "$work/obj/$object.o"
 done
-if [ -n "$portfile" ]; then
-    compile "$work/src/$srcdir/port/$portfile.c" "$work/obj/$portfile.o"
-fi
+compile "$work/src/$srcdir/port/$portfile.c" "$work/obj/$portfile.o"
 
 image=$name-$version-$MACHINE.mox
 sh "$sdk/bin/link_program.sh" \
