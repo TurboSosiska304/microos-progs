@@ -4,6 +4,32 @@
   "abi": 2,
   "packages": [
     {
+      "name": "diff",
+      "version": "2.8.1",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 88128,
+      "sha256": "5f043678f29ea0cee281cdcf274981bd37580d9450486257e82bd49275874515",
+      "file": "diff-2.8.1-x86_64.mox",
+      "summary": "compares two files line by line (GNU diff 2.8.1)",
+      "source_sha256": "c5001748b069224dd98bf1bb9ee877321c7de8b332c8aad5af3e2a7372d23f5a",
+      "license": "GPL-2.0-or-later AND MIT",
+      "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/diff-2.8.1.tar.gz"
+    },
+    {
+      "name": "gzip",
+      "version": "1.2.4",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 59520,
+      "sha256": "577f5bbcf82edd41de31527b88ba4c5c26330d16b7d34d2e26f1973c0022d136",
+      "file": "gzip-1.2.4-x86_64.mox",
+      "summary": "compresses and expands files (GNU gzip 1.2.4)",
+      "source_sha256": "1ca41818a23c9c59ef1d5e1d00c0d5eaa2285d931c0fb059637d7c0cc02ad967",
+      "license": "GPL-2.0-or-later AND MIT",
+      "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/gzip-1.2.4.tar.gz"
+    },
+    {
       "name": "hello",
       "version": "1.0.0",
       "machine": "x86_64",
@@ -27,6 +53,32 @@
       "source_sha256": "dd2fc5a745bfca5450d13d7032fdc47ab102514aae3efb3fe334a6eff87df799",
       "license": "GPL-2.0-or-later AND MIT",
       "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/patch-2.5.4.tar.gz"
+    },
+    {
+      "name": "sed",
+      "version": "4.0.9",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 76960,
+      "sha256": "a7706024318b3a1f9b9e646e9b31c69813e049ba079de576873f3c30ccf5718f",
+      "file": "sed-4.0.9-x86_64.mox",
+      "summary": "the stream editor of GNU: substitutes text (GNU sed 4.0.9)",
+      "source_sha256": "c365874794187f8444e5d22998cd5888ffa47f36def4b77517a808dec27c0600",
+      "license": "GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT",
+      "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/sed-4.0.9.tar.gz"
+    },
+    {
+      "name": "tar",
+      "version": "1.13.25",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 118656,
+      "sha256": "2b0c30ca3ab0288c51de83a1990044d205dbfda9c7bf0c159ad829bed9c32a57",
+      "file": "tar-1.13.25-x86_64.mox",
+      "summary": "the archiver of GNU: tar cf and tar xf (GNU tar 1.13.25)",
+      "source_sha256": "a89add470f811ede0bf1b004ab9dff16dd370fd039b6ded4bdb788681efa8593",
+      "license": "GPL-2.0-or-later AND MIT",
+      "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/tar-1.13.25.tar.gz"
     }
   ]
 }

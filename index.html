@@ -40,7 +40,7 @@
     <h1><code>microos-progs</code></h1>
     <p class="sub">
       The repository of programs for <a href="https://github.com/TurboSosiska304/Micro_OS">Micro OS</a>:
-      2 package(s) for x86_64, ABI 2.
+      6 package(s) for x86_64, ABI 2.
     </p>
 
     <p>
@@ -54,13 +54,31 @@
 <pre><code>wget https://turbososiska304.github.io/microos-progs/microos-progs.pub /etc/pkg/keys/microos-progs.pub
 pkg repo add https://turbososiska304.github.io/microos-progs/
 pkg sync
-pkg install hello</code></pre>
+pkg install diff</code></pre>
 
     <table>
       <thead>
       <tr><th>package</th><th>version</th><th class="hide">machine</th><th>size</th><th>license</th><th>sha-256</th><th>source</th></tr>
       </thead>
       <tbody>
+      <tr>
+        <td><code>diff</code><div class="summary">compares two files line by line (GNU diff 2.8.1)</div></td>
+        <td class="num">2.8.1</td>
+        <td class="num hide">x86_64</td>
+        <td class="num">86.1 KiB</td>
+        <td>GPL-2.0-or-later AND MIT</td>
+        <td class="sha" title="diff-2.8.1-x86_64.mox  sha256 5f043678f29ea0cee281cdcf274981bd37580d9450486257e82bd49275874515">5f043678f29e&hellip;</td>
+        <td><a href="https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/diff-2.8.1.tar.gz">source</a></td>
+      </tr>
+      <tr>
+        <td><code>gzip</code><div class="summary">compresses and expands files (GNU gzip 1.2.4)</div></td>
+        <td class="num">1.2.4</td>
+        <td class="num hide">x86_64</td>
+        <td class="num">58.1 KiB</td>
+        <td>GPL-2.0-or-later AND MIT</td>
+        <td class="sha" title="gzip-1.2.4-x86_64.mox  sha256 577f5bbcf82edd41de31527b88ba4c5c26330d16b7d34d2e26f1973c0022d136">577f5bbcf82e&hellip;</td>
+        <td><a href="https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/gzip-1.2.4.tar.gz">source</a></td>
+      </tr>
       <tr>
         <td><code>hello</code><div class="summary">says hello</div></td>
         <td class="num">1.0.0</td>
@@ -78,6 +96,24 @@ pkg install hello</code></pre>
         <td>GPL-2.0-or-later AND MIT</td>
         <td class="sha" title="patch-2.5.4-x86_64.mox  sha256 0d3de8aa76acd3f9d1d2019c1be3e08cb983d98d1d89eaa366d51a228a0161d9">0d3de8aa76ac&hellip;</td>
         <td><a href="https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/patch-2.5.4.tar.gz">source</a></td>
+      </tr>
+      <tr>
+        <td><code>sed</code><div class="summary">the stream editor of GNU: substitutes text (GNU sed 4.0.9)</div></td>
+        <td class="num">4.0.9</td>
+        <td class="num hide">x86_64</td>
+        <td class="num">75.2 KiB</td>
+        <td>GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT</td>
+        <td class="sha" title="sed-4.0.9-x86_64.mox  sha256 a7706024318b3a1f9b9e646e9b31c69813e049ba079de576873f3c30ccf5718f">a7706024318b&hellip;</td>
+        <td><a href="https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/sed-4.0.9.tar.gz">source</a></td>
+      </tr>
+      <tr>
+        <td><code>tar</code><div class="summary">the archiver of GNU: tar cf and tar xf (GNU tar 1.13.25)</div></td>
+        <td class="num">1.13.25</td>
+        <td class="num hide">x86_64</td>
+        <td class="num">115.9 KiB</td>
+        <td>GPL-2.0-or-later AND MIT</td>
+        <td class="sha" title="tar-1.13.25-x86_64.mox  sha256 2b0c30ca3ab0288c51de83a1990044d205dbfda9c7bf0c159ad829bed9c32a57">2b0c30ca3ab0&hellip;</td>
+        <td><a href="https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/tar-1.13.25.tar.gz">source</a></td>
       </tr>
       </tbody>
     </table>
