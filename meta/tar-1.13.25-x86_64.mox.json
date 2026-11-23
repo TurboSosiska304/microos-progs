@@ -1,0 +1,8 @@
+{
+  "summary": "the archiver of GNU: tar cf and tar xf (GNU tar 1.13.25)",
+  "license": "GPL-2.0-or-later AND MIT",
+  "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/tar-1.13.25.tar.gz",
+  "source_sha256": "a89add470f811ede0bf1b004ab9dff16dd370fd039b6ded4bdb788681efa8593",
+  "machine": "x86_64",
+  "abi": 2
+}

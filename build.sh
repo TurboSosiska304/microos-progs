@@ -135,6 +135,29 @@ sed)
         lib/getopt lib/getopt1 lib/obstack lib/regex lib/strverscmp lib/utils"
     extra="-DHAVE_CONFIG_H=1 -std=gnu89"
     ;;
+tar)
+    srcdir=tar-$version
+    portfile=tar_port
+    # `lib/` and `src/` hold the headers of the library and of the program.
+    subdirs="lib src"
+    sources="src/buffer src/compare src/create src/delete src/extract \
+        src/incremen src/list src/mangle src/misc src/names src/rtapelib \
+        src/tar src/update \
+        lib/addext lib/argmatch lib/backupfile lib/basename lib/dirname \
+        lib/error lib/exclude lib/fnmatch lib/full-write lib/getdate \
+        lib/getopt lib/getopt1 lib/getstr lib/hash lib/human lib/modechange \
+        lib/msleep lib/prepargs lib/print-copyr lib/quotearg lib/safe-read \
+        lib/save-cwd lib/savedir lib/unicodeio lib/xgetcwd lib/xmalloc \
+        lib/xstrdup lib/xstrtoimax lib/xstrtoul lib/xstrtoumax"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    # `human.c` formats a size with a `double` and `hash.c` prints a
+    # percentage. The port turns the XMM registers and the x87 unit on for
+    # ring 3 (ports/port_x86_64/loader32.S) and the scheduler saves neither,
+    # which is safe because `execve` waits for the program that runs; a
+    # program with numbers of its own is therefore built without
+    # -mgeneral-regs-only (share/README.md of the SDK, MICROOS_FLOAT).
+    float=yes
+    ;;
 *)
     die "$name has no recipe in build.sh"
     ;;
