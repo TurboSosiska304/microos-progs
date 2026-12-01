@@ -207,6 +207,20 @@ sync)
     sources="src/sync"
     extra="-DHAVE_CONFIG_H=1 -std=gnu89"
     ;;
+touch)
+    # Fileutils 4.1. Needs getdate/posixtm for -d parsing; utime() stubbed in
+    # port (Micro OS owns file times).
+    srcdir=fileutils-$version
+    portfile=touch_port
+    subdirs="lib src"
+    sources="src/touch lib/closeout lib/error lib/getopt lib/getopt1 lib/getdate \
+        lib/posixtm lib/argmatch lib/quote lib/quotearg lib/safe-read \
+        lib/long-options lib/version-etc lib/xmalloc lib/xstrdup lib/xstrtol \
+        lib/xstrtoul lib/xstrtoumax lib/full-write lib/basename lib/dirname \
+        lib/stripslash"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    float=yes
+    ;;
 *)
     die "$name has no recipe in build.sh"
     ;;

@@ -105,6 +105,19 @@
       "source_sha256": "a89add470f811ede0bf1b004ab9dff16dd370fd039b6ded4bdb788681efa8593",
       "license": "GPL-2.0-or-later AND MIT",
       "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/tar-1.13.25.tar.gz"
+    },
+    {
+      "name": "touch",
+      "version": "4.1",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 33952,
+      "sha256": "5ce07fc1f374b765427840e3a127d007e331d25751b8217cae07fa5a2fe970c8",
+      "file": "touch-4.1-x86_64.mox",
+      "summary": "change file timestamps (GNU fileutils 4.1)",
+      "source_sha256": "301c60795b011e63f034cfdf7b327b60f1f8f76909337a530b903bb697937188",
+      "license": "GPL-2.0-or-later",
+      "source": "https://ftp.gnu.org/old-gnu/fileutils/fileutils-4.1.tar.gz"
     }
   ]
 }
