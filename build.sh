@@ -234,6 +234,22 @@ du)
     extra="-DHAVE_CONFIG_H=1 -std=gnu89"
     float=yes
     ;;
+install)
+    # Fileutils 4.1. install copies files and sets mode/owner; pulls copy.c.
+    srcdir=fileutils-$version
+    portfile=install_port
+    subdirs="lib src"
+    sources="src/install src/copy src/cp-hash lib/closeout lib/error lib/getopt \
+        lib/getopt1 lib/long-options lib/version-etc lib/xmalloc lib/xstrdup \
+        lib/xstrtol lib/xstrtoul lib/xstrtoumax lib/full-write lib/argmatch \
+        lib/basename lib/dirname lib/stripslash lib/quote lib/quotearg \
+        lib/safe-read lib/backupfile lib/makepath lib/modechange lib/path-concat \
+        lib/hash lib/filemode lib/same lib/yesno \
+        lib/getugroups lib/getusershell lib/idcache lib/savedir lib/save-cwd \
+        lib/euidaccess lib/diacrit lib/addext lib/xgetcwd"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    float=yes
+    ;;
 *)
     die "$name has no recipe in build.sh"
     ;;

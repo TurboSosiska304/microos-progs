@@ -68,6 +68,19 @@
       "source": "https://github.com/TurboSosiska304/Micro_OS/blob/v1.1.2/ports/port_x86_64/programs/hello.c"
     },
     {
+      "name": "install",
+      "version": "4.1",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 46272,
+      "sha256": "ce5be8b7fc047861788d2bf018e90b27b0ca9d16ec66692f8487c30f891c64ac",
+      "file": "install-4.1-x86_64.mox",
+      "summary": "copy files and set attributes (GNU fileutils 4.1)",
+      "source_sha256": "301c60795b011e63f034cfdf7b327b60f1f8f76909337a530b903bb697937188",
+      "license": "GPL-2.0-or-later",
+      "source": "https://ftp.gnu.org/old-gnu/fileutils/fileutils-4.1.tar.gz"
+    },
+    {
       "name": "patch",
       "version": "2.5.4",
       "machine": "x86_64",
