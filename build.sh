@@ -183,6 +183,15 @@ gzip)
         unpack unlzh getopt"
     extra="-std=gnu89 -include port/config.h"
     ;;
+sync)
+    # Fileutils 4.1 (2001), GPL-2.0-or-later. A tiny program: the port stubs
+    # the lib layer (closeout/long-options/error) so sync.c compiles alone.
+    srcdir=fileutils-$version
+    portfile=sync_port
+    subdirs="lib src"
+    sources="src/sync"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    ;;
 *)
     die "$name has no recipe in build.sh"
     ;;

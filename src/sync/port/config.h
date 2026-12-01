@@ -1,0 +1,43 @@
+#ifndef MICRO_OS_SYNC_CONFIG_H
+#define MICRO_OS_SYNC_CONFIG_H
+#define PACKAGE "fileutils"
+#define VERSION "4.1"
+#define LOCALEDIR "/usr/share/locale"
+#define STDC_HEADERS 1
+#define HAVE_STDLIB_H 1
+#define HAVE_STRING_H 1
+#define HAVE_UNISTD_H 1
+#define HAVE_FCNTL_H 1
+#define HAVE_LIMITS_H 1
+#define HAVE_SYS_PARAM_H 1
+#define HAVE_SYS_TIME_H 1
+#define HAVE_SYS_STAT_H 1
+#define HAVE_SYS_TYPES_H 1
+#define HAVE_TIME_H 1
+#define HAVE_DIRENT_H 1
+#define HAVE_MEMORY_H 1
+#define HAVE_GETPAGESIZE 1
+#define HAVE_MEMCHR 1
+#define HAVE_STRERROR 1
+#define HAVE_VPRINTF 1
+#define HAVE_ALLOCA 1
+#define HAVE_STDBOOL_H 1
+#define HAVE_STDINT_H 1
+#define HAVE_INTTYPES_H 1
+#define HAVE_DECL_STRTOUL 1
+#define HAVE_DECL_STRTOULL 1
+#define HAVE_DECL_GETENV 1
+#define HAVE_DECL_STRERROR 1
+#define HAVE_DECL_MEMCHR 1
+#define HAVE_DECL_REALLOC 1
+#define HAVE_DECL_MALLOC 1
+#define HAVE_DECL_FREE 1
+#define HAVE_DECL_LSEEK 1
+#define HAVE_DECL_STRTOL 1
+#define HAVE_DECL__EXIT 1
+#define HAVE_LONG_LONG 1
+#define HAVE_UNSIGNED_LONG_LONG 1
+#define TIME_WITH_SYS_TIME 1
+#define RETSIGTYPE void
+#define ENABLE_NLS 0
+#endif

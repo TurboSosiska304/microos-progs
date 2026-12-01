@@ -68,6 +68,19 @@
       "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/sed-4.0.9.tar.gz"
     },
     {
+      "name": "sync",
+      "version": "4.1",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 14336,
+      "sha256": "3bcfaf09b086538620dc74c0c7cd49c9936918db3b68d42071bc644836a357be",
+      "file": "sync-4.1-x86_64.mox",
+      "summary": "flush file system buffers (GNU fileutils 4.1)",
+      "source_sha256": "301c60795b011e63f034cfdf7b327b60f1f8f76909337a530b903bb697937188",
+      "license": "GPL-2.0-or-later",
+      "source": "https://ftp.gnu.org/old-gnu/fileutils/fileutils-4.1.tar.gz"
+    },
+    {
       "name": "tar",
       "version": "1.13.25",
       "machine": "x86_64",
