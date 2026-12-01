@@ -89,13 +89,8 @@ char *mktemp(char *name)
     return name;
 }
 
-/* The one owner of the machine: the id of the user is the one the library
- * reports, and the effective one is the same. `patch` asks it to know whether
- * it may keep a file it is replacing. */
-uid_t geteuid(void)
-{
-    return getuid();
-}
+/* `geteuid` is in the SDK now; the one owner of the machine means geteuid()
+ * is getuid(), which the library already answers. */
 
 /* `setbuf` is the standard's "use this buffer or none": the streams of this
  * library are not buffered (`setvbuf` is accepted and keeps no buffer), so
@@ -113,19 +108,7 @@ int creat(const char *path, mode_t mode)
     return open(path, O_WRONLY | O_CREAT | O_TRUNC, mode);
 }
 
-/* A signal to this task: the ABI has `signal`/`raise` and no `kill` of a
- * process, and the only task a program may signal is itself (util.c asks for
- * that before it exits with the signal of a fatal error). A pid of another
- * task answers ENOSYS. */
-int kill(int pid, int number)
-{
-    if (pid == getpid() || pid == 0) {
-        return raise(number);
-    }
-
-    errno = ENOSYS;
-    return -1;
-}
+/* `kill` is in the SDK now. */
 
 /*
  * The rename of this platform with a relative name.

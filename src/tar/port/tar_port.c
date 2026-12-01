@@ -101,54 +101,11 @@ int dup(int descriptor)
     return -1;
 }
 
-/* A signal to this task: the ABI has `signal`/`raise` and no `kill` of a
- * process, and the only task a program may signal is itself (the cleanup of
- * a compress child asks for that). A pid of another task answers ENOSYS. */
-int kill(int pid, int number)
-{
-    if (pid == getpid() || pid == 0) {
-        return raise(number);
-    }
-
-    errno = ENOSYS;
-    return -1;
-}
-
-/* The one owner of the machine: the id of the user is the one the library
- * reports, and the effective one is the same. The group is the same zero of
- * every record of the VFS (components/libc/user/src/pwd.c). */
-uid_t geteuid(void)
-{
-    return getuid();
-}
-
-gid_t getgid(void)
-{
-    return 0;
-}
-
+/* `kill`, `geteuid`, `getgid`, `setuid` and `setgid` are in the SDK now.
+ * `getegid` is still not: the group is the zero of every record of the VFS. */
 gid_t getegid(void)
 {
     return 0;
-}
-
-/* There is no privilege to drop and no other user to become: a program of
- * this system runs as the one user of the machine. The remote shell of
- * `--rsh-command` is the one caller, and the machine has no `rsh` either. */
-int setuid(uid_t uid)
-{
-    (void)uid;
-
-    errno = ENOSYS;
-    return -1;
-}
-
-int setgid(gid_t gid)
-{
-    (void)gid;
-
-    errno = ENOSYS;
-    return -1;
 }
 
 /*
@@ -269,17 +226,7 @@ int link(const char *from, const char *to)
     return -1;
 }
 
-/* The shell is the kernel's and a program cannot start one: there is no
- * `popen` of a shell command in this ABI (a pipe from a program does not
- * exist yet, docs/porting-programs.md). The volume script and the compress
- * program are the two callers. */
-int system(const char *command)
-{
-    (void)command;
-
-    errno = ENOSYS;
-    return -1;
-}
+/* `system` is in the SDK now (fork+execvp+waitpid). */
 
 /*
  * `execl` and `execlp` of the standard library, which carries only `execve`

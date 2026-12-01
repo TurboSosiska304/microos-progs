@@ -15,23 +15,9 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-/* `c-stack.c` re-raises the signal it caught, and the only task a program may
- * signal is itself (the ABI has `signal`/`raise` and no `kill` of another
- * process). A pid of another task answers ENOSYS. */
-int kill(pid_t pid, int number)
-{
-    if (pid == getpid() || pid == 0) {
-        return raise(number);
-    }
-
-    errno = ENOSYS;
-    return -1;
-}
-
-/* The release's <inttypes.h> of 2002 has `strtoumax`, because glibc had it.
- * This system's has the type `uintmax_t` and the call `strtoull`, and on
- * x86-64 the two are the same width (`__INTMAX_TYPE__` is a `long`), so the
- * conversion is the one of the library with the name the source asks for. */
+/* `kill` is in the SDK since the libc gained it; `strtoumax` still is not,
+ * and on x86-64 `uintmax_t` is `unsigned long`, so the library's `strtoull`
+ * is the same conversion with the name the release asks for. */
 uintmax_t strtoumax(const char *text, char **end, int base)
 {
     return (uintmax_t)strtoull(text, end, base);

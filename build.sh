@@ -165,10 +165,13 @@ diff)
     srcdir=diffutils-$version
     portfile=diff_port
     subdirs="src lib"
-    sources="analyze context diff dir ed ifdef io normal side util version \
-        basename c-stack cmpbuf error exclude exitfail freesoft fnmatch getopt \
-        getopt1 hard-locale imaxtostr offtostr prepargs posixver quotesys regex \
-        setmode strftime umaxtostr xmalloc xstrtoumax"
+    sources="src/analyze src/context src/diff src/dir src/ed src/ifdef src/io \
+        src/normal src/side src/util src/version \
+        lib/basename lib/c-stack lib/cmpbuf lib/error lib/exclude lib/exitfail \
+        lib/freesoft lib/fnmatch lib/getopt lib/getopt1 lib/hard-locale \
+        lib/imaxtostr lib/offtostr lib/prepargs lib/posixver lib/quotesys \
+        lib/regex lib/setmode lib/strftime lib/umaxtostr lib/xmalloc \
+        lib/xstrtoumax"
     extra="-DHAVE_CONFIG_H=1 -std=gnu89"
     ;;
 gzip)
@@ -235,7 +238,9 @@ for source in $sources; do
     object=$(echo "$source" | tr '/' '-')
     compile "$work/src/$srcdir/$source.c" "$work/obj/$object.o"
 done
-compile "$work/src/$srcdir/port/$portfile.c" "$work/obj/$portfile.o"
+if [ -n "$portfile" ]; then
+    compile "$work/src/$srcdir/port/$portfile.c" "$work/obj/$portfile.o"
+fi
 
 image=$name-$version-$MACHINE.mox
 sh "$sdk/bin/link_program.sh" \
