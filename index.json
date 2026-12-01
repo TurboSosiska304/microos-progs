@@ -30,6 +30,19 @@
       "source": "https://raw.githubusercontent.com/TurboSosiska304/microos-progs/main/sources/diff-2.8.1.tar.gz"
     },
     {
+      "name": "du",
+      "version": "4.1",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 35936,
+      "sha256": "ee11354b29c69793752385a198dcc02ba1123ce2dfc933ca6b3c18197e39ba97",
+      "file": "du-4.1-x86_64.mox",
+      "summary": "estimate file space usage (GNU fileutils 4.1)",
+      "source_sha256": "301c60795b011e63f034cfdf7b327b60f1f8f76909337a530b903bb697937188",
+      "license": "GPL-2.0-or-later",
+      "source": "https://ftp.gnu.org/old-gnu/fileutils/fileutils-4.1.tar.gz"
+    },
+    {
       "name": "gzip",
       "version": "1.2.4",
       "machine": "x86_64",

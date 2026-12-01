@@ -221,6 +221,19 @@ touch)
     extra="-DHAVE_CONFIG_H=1 -std=gnu89"
     float=yes
     ;;
+du)
+    # Fileutils 4.1. Walks directories and sums st_blocks/st_size.
+    srcdir=fileutils-$version
+    portfile=du_port
+    subdirs="lib src"
+    sources="src/du lib/closeout lib/error lib/getopt lib/getopt1 lib/human \
+        lib/quote lib/quotearg lib/safe-read lib/long-options lib/version-etc \
+        lib/xmalloc lib/xstrdup lib/xstrtol lib/xstrtoul lib/xstrtoumax \
+        lib/full-write lib/argmatch lib/basename lib/dirname lib/stripslash \
+        lib/exclude lib/savedir lib/save-cwd lib/xgetcwd"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    float=yes
+    ;;
 *)
     die "$name has no recipe in build.sh"
     ;;
