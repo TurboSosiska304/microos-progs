@@ -183,6 +183,21 @@ gzip)
         unpack unlzh getopt"
     extra="-std=gnu89 -include port/config.h"
     ;;
+dd)
+    # Fileutils 4.1 (2001), GPL-2.0-or-later. dd needs the lib layer for
+    # getopt/quotearg/xstrtol/human/long-options; human.c uses double, so the
+    # image is built with float (same as tar).
+    srcdir=fileutils-$version
+    portfile=dd_port
+    subdirs="lib src"
+    sources="src/dd lib/closeout lib/error lib/getopt lib/getopt1 lib/human \
+        lib/long-options lib/quote lib/quotearg lib/safe-read lib/xmalloc \
+        lib/xstrtol lib/xstrtoumax lib/xstrtoul lib/version-etc lib/full-write \
+        lib/argmatch lib/basename lib/dirname lib/stripslash lib/xstrdup \
+        lib/stripslash"
+    extra="-DHAVE_CONFIG_H=1 -std=gnu89"
+    float=yes
+    ;;
 sync)
     # Fileutils 4.1 (2001), GPL-2.0-or-later. A tiny program: the port stubs
     # the lib layer (closeout/long-options/error) so sync.c compiles alone.

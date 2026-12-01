@@ -4,6 +4,19 @@
   "abi": 2,
   "packages": [
     {
+      "name": "dd",
+      "version": "4.1",
+      "machine": "x86_64",
+      "abi": 2,
+      "size": 31424,
+      "sha256": "44f7e3c718d7e53b1b180f6191d32308ebdf4c5d3574254c74d168eb8cf934d7",
+      "file": "dd-4.1-x86_64.mox",
+      "summary": "convert and copy a file (GNU fileutils 4.1)",
+      "source_sha256": "301c60795b011e63f034cfdf7b327b60f1f8f76909337a530b903bb697937188",
+      "license": "GPL-2.0-or-later",
+      "source": "https://ftp.gnu.org/old-gnu/fileutils/fileutils-4.1.tar.gz"
+    },
+    {
       "name": "diff",
       "version": "2.8.1",
       "machine": "x86_64",

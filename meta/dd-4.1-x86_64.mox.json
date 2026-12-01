@@ -1,0 +1,8 @@
+{
+  "summary": "convert and copy a file (GNU fileutils 4.1)",
+  "license": "GPL-2.0-or-later",
+  "source": "https://ftp.gnu.org/old-gnu/fileutils/fileutils-4.1.tar.gz",
+  "source_sha256": "301c60795b011e63f034cfdf7b327b60f1f8f76909337a530b903bb697937188",
+  "machine": "x86_64",
+  "abi": 2
+}

@@ -40,7 +40,7 @@
     <h1><code>microos-progs</code></h1>
     <p class="sub">
       The repository of programs for <a href="https://github.com/TurboSosiska304/Micro_OS">Micro OS</a>:
-      7 package(s) for x86_64, ABI 2.
+      8 package(s) for x86_64, ABI 2.
     </p>
 
     <p>
@@ -54,13 +54,22 @@
 <pre><code>wget https://turbososiska304.github.io/microos-progs/microos-progs.pub /etc/pkg/keys/microos-progs.pub
 pkg repo add https://turbososiska304.github.io/microos-progs/
 pkg sync
-pkg install diff</code></pre>
+pkg install dd</code></pre>
 
     <table>
       <thead>
       <tr><th>package</th><th>version</th><th class="hide">machine</th><th>size</th><th>license</th><th>sha-256</th><th>source</th></tr>
       </thead>
       <tbody>
+      <tr>
+        <td><code>dd</code><div class="summary">convert and copy a file (GNU fileutils 4.1)</div></td>
+        <td class="num">4.1</td>
+        <td class="num hide">x86_64</td>
+        <td class="num">30.7 KiB</td>
+        <td>GPL-2.0-or-later</td>
+        <td class="sha" title="dd-4.1-x86_64.mox  sha256 44f7e3c718d7e53b1b180f6191d32308ebdf4c5d3574254c74d168eb8cf934d7">44f7e3c718d7&hellip;</td>
+        <td><a href="https://ftp.gnu.org/old-gnu/fileutils/fileutils-4.1.tar.gz">source</a></td>
+      </tr>
       <tr>
         <td><code>diff</code><div class="summary">compares two files line by line (GNU diff 2.8.1)</div></td>
         <td class="num">2.8.1</td>
