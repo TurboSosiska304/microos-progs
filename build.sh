@@ -27,7 +27,7 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
-BASE=0x02000000
+BASE=0x10000000
 MACHINE=x86_64
 COMPILER=${CC:-cc}
 
